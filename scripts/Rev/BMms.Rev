@@ -1,0 +1,97 @@
+###################################################
+# 
+# Drosophila gene expression evolution under BM
+# HDu, created on 16.12.2024 updated 18.11.2025
+# simple BM, within-species variances
+#
+###################################################
+
+
+#############
+# Load data #
+#############
+
+### Read trees
+psi <- readTrees("data/phylogeny/Drosophila_rooted_codon_strict_MAP.tre")
+
+### Read expression data
+Orth = args[1]
+Group = args[2]
+data <- readContinuousCharacterData("data/expression_TPM/Orth_"+Orth+"_"+Group+".nex")
+
+n_taxa <- data.ntaxa()
+taxa <- data.taxa()
+n_genes <- data.nchar()
+
+### Create some vector for the moves and monitors of this analysis
+moves    = VectorMoves()
+monitors = VectorMonitors()
+
+
+#####################
+# Specify the model #
+#####################
+
+### Tree model
+# given tree topology
+tree <- psi[1]
+
+### BM model parameters
+sigma ~ dnExponential(10.0) # dnLoguniform(1e-5, 1)
+moves.append( mvScale(sigma, lambda=1.0, tune=true, weight=1.0) )
+
+
+### Within-species variances
+# taxon_map = readTaxonData("data/species_map.txt") # can be prepared in the R script as well
+write(file="data_tmp/species_maps/Drosophila_" + Orth + Group + "_species_map.txt", "Taxon\tSpecies\tAge\n", append=FALSE)
+
+for (t in taxa) {
+    n = t.getSpeciesName()
+    write(file="data_tmp/species_maps/Drosophila_" + Orth + Group + "_species_map.txt", n, n.substr(1,4), 0 +"\n", sep=TAB, append=TRUE)   
+}
+
+taxon_map = readTaxonData("data_tmp/species_maps/Drosophila_" + Orth + Group + "_species_map.txt")
+
+# Assume one variance parameter per species
+for (i in 1:tree.ntips()) {
+
+    species_sd[i] ~ dnExp(1.0)
+    moves.append( mvScale(species_sd[i], weight=2.0) )
+    species_var[i] := species_sd[i] * species_sd[i]
+
+}
+
+
+### Define BM model
+sample_value ~ dnPhyloBrownianMultiSampleREML(tree, branchRates=sigma, withinSpeciesVariances=species_var, taxon_map)
+sample_value.clamp( data )
+
+
+#############
+# THE Model #
+#############
+
+# Use any node of our model as a handle
+mymodel = model( sigma )
+
+
+####################
+# Running Analysis #
+####################
+
+model_name = "BM"
+output_dir = "results/rb/simpleBM_multisamples"
+
+# Set up monitors
+monitors.append (mnModel(filename=output_dir+"/"+model_name+"_"+Orth+"_"+Group+".log", printgen=1, separator = TAB) )
+# monitors.append( mnStochasticVariable(filename=output_dir+"/"+model_name+"_"+Orth+"_"+Group+".var",printgen=20) )
+# monitors.append( mnScreen(printgen=1000, species_var) )
+
+NUM_RUNS = 4
+mymcmc = mcmc(mymodel, monitors, moves, nruns=NUM_RUNS)
+
+mymcmc.burnin(generations=5000,tuningInterval=100)
+mymcmc.run(generations=50000,tuningInterval=200)
+
+q()
+
