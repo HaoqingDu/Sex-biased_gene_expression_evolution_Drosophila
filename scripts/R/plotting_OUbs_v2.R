@@ -1,6 +1,6 @@
 # Plottting branchshift analysis
 # Author Hdu
-# Latest update 18.11.2025
+# Latest update 19.11.2025
 
 rm(list = ls())
 
@@ -13,6 +13,7 @@ setwd("/home/hdu/Documents/Drosophila/")
 library(ggplot2)
 library(ggpubr)
 library(ggplotify)
+library(ggnewscale)
 library(cowplot)
 library(patchwork)
 library(ggtree)
@@ -140,12 +141,14 @@ log_transform <- function(v) {
   })
 }
 
-plot_jitter <- function(orthogroup_id, cat) {
-  # Extract and log-transform expression values
+jitter_df <- function(orthogroup_id, cat) {
+  
+  ## Read files
   # Raw data
   exp_data <- read.csv2(file = "./data/Drosophila Heads and Bodies Expression/HeadsBodies_1to1_TPM.csv",
                         sep = ",")
   
+  # Extract and log-transform expression values from raw data
   # Remove unneccessary ID columns
   exp_data <- exp_data[,-(1:10)]
   
@@ -167,15 +170,79 @@ plot_jitter <- function(orthogroup_id, cat) {
     sps = species[sexhb == cat],
     log_expression = log_values
   )
-
-  theta_df <- read.csv(paste0("results/R/OUbs_v2/", cat, ".csv"))
-  theta <- t(theta_df[theta_df$Orth == orthogroup_id,paste0("theta.", 1:6)])
-  colnames(theta) <- "theta"
-  sps <- c("Dimm", "Dsub", "Dana", "Dsuz", "Dsim", "Dmel")
-  theta <- data.frame(cbind(theta, sps))
   
-  jitter <- ggplot(data = jitter_df, aes(x = log_expression, y = sps, color = sps)) +
-    geom_jitter(width = 0.15, size = 6, alpha = 0.7, height = 0.1, shape = 16) +
+  return(jitter_df)
+}
+
+theta_shift <- function(orthogroup_id, cat) {
+  
+  # read theta
+  theta_df <- read.csv(paste0("results/R/OUbs_v2/", cat, ".csv"))
+  # read shift file
+  shift_df <- read.csv(paste0("results/R/OUbs_v2/branchshift_", cat, ".csv"))
+  
+  # theta for all branches
+  theta <- t(theta_df[theta_df$Orth == orthogroup_id,paste0("theta.", 1:10)])
+  colnames(theta) <- "theta"
+  node <- c(6, 5, 4, 3, 2, 1, 11, 10, 9, 8)
+  theta <- data.frame(cbind(node, theta))
+  
+  # shift event on all branches
+  shift <- t(shift_df[shift_df$Orth == orthogroup_id,2:10])
+  colnames(shift) <- "shift"
+  node <- c(5, 4, 3, 2, 1, 11, 10, 9, 8)
+  shift <- cbind(node, shift)
+  # shift <- merge(p$data, shift, by.x = "node", by.y = "node")
+  
+  return(list(theta, shift))
+}
+
+get_the_range <- function(orth) {
+  jitter_BF <- jitter_df(orthogroup_id = orth, cat = "BF")
+  jitter_BM <- jitter_df(orthogroup_id = orth, cat = "BM")
+  jitter_HF <- jitter_df(orthogroup_id = orth, cat = "HF")
+  jitter_HM <- jitter_df(orthogroup_id = orth, cat = "HM")
+  
+  ts_BF <- theta_shift(orthogroup_id = orth, cat = "BF")
+  ts_BM <- theta_shift(orthogroup_id = orth, cat = "BM")
+  ts_HF <- theta_shift(orthogroup_id = orth, cat = "HF")
+  ts_HM <- theta_shift(orthogroup_id = orth, cat = "HM")
+  
+  range <-c(
+    jitter_BF$log_expression,
+    jitter_BM$log_expression,
+    jitter_HF$log_expression,
+    jitter_HM$log_expression,
+    ts_BF[[1]]$theta,
+    ts_BM[[1]]$theta,
+    ts_HF[[1]]$theta,
+    ts_HM[[1]]$theta
+  )
+  
+  range <- c(
+    min(range, na.rm = T),
+    max(range, na.rm = T)
+  )
+  
+  return(range)
+}
+
+plot_theta_jitter <- function(orth, cat) {
+  
+  range <- get_the_range(orth)
+  
+  ## jitter plot
+  #
+  jitter_data <- jitter_df(orthogroup_id = orth, cat = cat)
+  # get theta values for all tip branches
+  ts <- theta_shift(orthogroup_id = orth, cat = cat)
+  theta <- ts[[1]]
+  theta_data <- theta[1:6, ]
+  sps <- c("Dimm", "Dsub", "Dana", "Dsuz", "Dsim", "Dmel")
+  theta_data <- data.frame(cbind(theta_data, sps))
+  
+  jitter <- ggplot(data = jitter_data, aes(x = log_expression, y = sps, color = sps)) +
+    geom_jitter(width = 0, size = 6, alpha = 0.7, height = 0.15, shape = 16) +
     stat_summary(
       geom = "point",
       fun = mean,
@@ -183,12 +250,12 @@ plot_jitter <- function(orthogroup_id, cat) {
       size = 8,
       shape = 17
     ) +
-    geom_point(data = theta, aes(x = as.numeric(theta), y = sps), size = 5, shape = 2, stroke = 2.5, position = position_nudge(y = -0.1)) +
+    geom_point(data = theta_data, aes(x = as.numeric(theta), y = sps), size = 5, shape = 2, stroke = 2.5, position = position_nudge(y = -0.1)) +
     scale_color_manual(values = c("#7E5072", "#AB5A74", "#E27E7E", "#EA9E79", "#E9B661", "#EB8126")) +
+    scale_x_continuous(limits = range) +
     theme_minimal() +
     theme(
       panel.grid = element_blank(),
-      # panel.border = element_rect(color = "black", fill = NA, linewidth = 0.8),
       axis.text.y = element_blank(),
       axis.title.y = element_blank(),
       axis.line.x = element_line(color = "black", linewidth = 0.8),
@@ -196,104 +263,48 @@ plot_jitter <- function(orthogroup_id, cat) {
       axis.title.x = element_text(size = 24, face = "bold"),
       legend.position = "none"
     )
-}
-
-
-plot_theta <- function(orthogroup_id, cat) {
   
+  
+  ## theta on the tree
   # read the tree
   phylo <- read.nexus(file = "data/phylogeny/Drosophila_rooted_codon_strict_MAP.tre")
   p <- ggtree(phylo)
   
-    # read summary file
-  theta_df <- read.csv(paste0("results/R/OUbs_v2/", cat, ".csv"))
-  shift_df <- read.csv(paste0("results/R/OUbs_v2/branchshift_", cat, ".csv"))
-  
-  # theta
-  theta <- t(theta_df[theta_df$Orth == orthogroup_id,paste0("theta.", 1:10)])
-  colnames(theta) <- "theta"
-  node <- c(6, 5, 4, 3, 2, 1, 11, 10, 9, 8)
-  theta <- data.frame(cbind(node, theta))
-  # theta <- merge(p$data, theta, by.x = "node", by.y = "node")
-  
-  
-  shift <- t(shift_df[shift_df$Orth == orthogroup_id,2:10])
-  colnames(shift) <- "shift"
-  # shift <- rbind(shift.11 = "no", shift)
-  node <- c(5, 4, 3, 2, 1, 11, 10, 9, 8)
-  shift <- cbind(node, shift)
+  shift <- ts[[2]]
   shift <- merge(p$data, shift, by.x = "node", by.y = "node")
-
-  
-  orth_name <- sym(paste0("orth", orthogroup_id))
   
   # Make the jitter plot
-  p <- p %<+% theta + geom_tree(aes(color=theta), size = 2.5) +
-    scale_color_continuous(limits = c(min(theta$theta), max(theta$theta))) +
+  p <- p %<+% theta +
+    geom_tree(aes(color=theta), size = 2.5) + 
+    scale_color_gradient2(low = "#E8EC83", mid = "#59DDD1", high = "#142588", 
+                          limits = range, midpoint = mean(range)) +
     geom_tiplab(size = 9, angle = 270, vjust = - 0.5, hjust = 0.5) +
+    new_scale_color() +
     geom_point(
       data = shift,
-      aes(x = branch - branch.length / 2, y = y, shape = shift, fill = shift),
-      size = 8
+      aes(x = branch - branch.length / 2, y = y, shape = shift, fill = shift, color = shift),
+      size = 6,
+      stroke = 2
     ) +
+    scale_color_manual(values = c("up2" = "green", "down2" = "red", "up1" = "green", "down1" = "red" ), guide = "none") +
     scale_shape_manual(values = c("no" = NA, "up1" = 24, "down1" = 25, "up2" = 24, "down2" = 24)) +
-    scale_fill_manual(values = c("up2" = "green", "down2" = "red", "up1" = "#D7F6D575", "down1" = "#F6D3D375" )) +
-    guides(shape = "none", fill = "none") +
+    scale_fill_manual(values = c("up2" = "green", "down2" = "red", "up1" = "#D7F6D5", "down1" = "#F6D3D3" )) + # 
+    guides(shape = "none", fill = "none", linetype = "none") +
     theme(legend.position = c(0.15, 0.85),
           legend.text = element_text(size = 20),
-          legend.title = element_text(size = 22), 
-          legend.key.size = unit(1.2, "cm")) 
+          legend.title = element_text(size = 22),
+          legend.key.size = unit(1.2, "cm"))
+  
+  
+  as.ggplot(jitter %>% insert_left(p))
   
 }
 
-for (orth in c(10058, 10082, 10138)) { # intersect(intersect(branchshift_BF$Orth, branchshift_BM$Orth), intersect(branchshift_HF$Orth, branchshift_HM$Orth))[1:20]
-  jitter_BM <- plot_jitter(orth, "BM")
-  jitter_BF <- plot_jitter(orth, "BF")
-  jitter_HM <- plot_jitter(orth, "HM")
-  jitter_HF <- plot_jitter(orth, "HF")
-  
-  theta_BM <- plot_theta(orth, "BM")
-  theta_BF <- plot_theta(orth, "BF")
-  theta_HM <- plot_theta(orth, "HM")
-  theta_HF <- plot_theta(orth, "HF")
-  
-  range <- c(
-      ggplot_build(jitter_BM)$layout$panel_scales_x[[1]]$range$range,
-      ggplot_build(jitter_BF)$layout$panel_scales_x[[1]]$range$range,
-      ggplot_build(jitter_HM)$layout$panel_scales_x[[1]]$range$range,
-      ggplot_build(jitter_HF)$layout$panel_scales_x[[1]]$range$range,
-      theta_BM$scales$scales[[2]]$limits,
-      theta_BF$scales$scales[[2]]$limits,
-      theta_HM$scales$scales[[2]]$limits,
-      theta_HF$scales$scales[[2]]$limits
-    )
-  
-  jitter_BM <- jitter_BM + scale_x_continuous(limits = c(min(range), max(range)))
-  jitter_BF <- jitter_BF + scale_x_continuous(limits = c(min(range), max(range)))
-  jitter_HM <- jitter_HM + scale_x_continuous(limits = c(min(range), max(range)))
-  jitter_HF <- jitter_HF + scale_x_continuous(limits = c(min(range), max(range)))
-  
-  theta_BM <- theta_BM  + scale_color_gradient2(low = "#E8EC83", mid = "#59DDD1", high = "#142588", 
-                                              limits = c(min(range), max(range)),
-                                              midpoint = mean(c(min(range), max(range))),
-                                              name = "log_expression")
-  theta_BF <- theta_BF  + scale_color_gradient2(low = "#E8EC83", mid = "#59DDD1", high = "#142588", 
-                                                limits = c(min(range), max(range)),
-                                                midpoint = mean(c(min(range), max(range))),
-                                                name = "log_expression")
-  theta_HM <- theta_HM  + scale_color_gradient2(low = "#E8EC83", mid = "#59DDD1", high = "#142588", 
-                                                limits = c(min(range), max(range)),
-                                                midpoint = mean(c(min(range), max(range))),
-                                                name = "log_expression")
-  theta_HF <- theta_HF  + scale_color_gradient2(low = "#E8EC83", mid = "#59DDD1", high = "#142588", 
-                                                limits = c(min(range), max(range)),
-                                                midpoint = mean(c(min(range), max(range))),
-                                                name = "log_expression")
-  
-  BM <- as.ggplot(jitter_BM %>% insert_left(theta_BM))
-  BF <- as.ggplot(jitter_BF %>% insert_left(theta_BF))
-  HM <- as.ggplot(jitter_HM %>% insert_left(theta_HM))
-  HF <- as.ggplot(jitter_HF %>% insert_left(theta_HF))
+for (orth in c(10019, 10023, 10410)) { # intersect(intersect(branchshift_BF$Orth, branchshift_BM$Orth), intersect(branchshift_HF$Orth, branchshift_HM$Orth))[1:20]
+  BM <- plot_theta_jitter(orth, "BM")
+  BF <- plot_theta_jitter(orth, "BF")
+  HM <- plot_theta_jitter(orth, "HM")
+  HF <- plot_theta_jitter(orth, "HF")
   
   # Build facet-style layout
   Body <- ggplot() +
