@@ -1,6 +1,6 @@
 # Summary RevBayes log files
 # Author Hdu
-# Latest update 18.11.2025
+# Latest update 01.12.2025
 # Here we focus on the output from simple OU model with multi-samples
 
 
@@ -68,9 +68,9 @@ downshift_prob.7. <- mean(table$branch_delta.7. < 0)
 upshift_prob.8.   <- mean(table$branch_delta.8. > 0)
 downshift_prob.8. <- mean(table$branch_delta.8. < 0)
 upshift_prob.9.   <- mean(table$branch_delta.9. > 0)
-downshift_prob.9. <- mean(table$branch_delta.9. > 0)
+downshift_prob.9. <- mean(table$branch_delta.9. < 0)
 upshift_prob.10.   <- mean(table$branch_delta.10. > 0)
-downshift_prob.10. <- mean(table$branch_delta.10. > 0)
+downshift_prob.10. <- mean(table$branch_delta.10. < 0)
 
 
 theta.1 <- median(table$theta.1.)
