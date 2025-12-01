@@ -1,6 +1,6 @@
 # Plottting branchshift analysis
 # Author Hdu
-# Latest update 19.11.2025
+# Latest update 01.12.2025
 
 rm(list = ls())
 
@@ -300,7 +300,11 @@ plot_theta_jitter <- function(orth, cat) {
   
 }
 
-for (orth in c(10019, 10023, 10410)) { # intersect(intersect(branchshift_BF$Orth, branchshift_BM$Orth), intersect(branchshift_HF$Orth, branchshift_HM$Orth))[1:20]
+for (orth in c(10019, 10023, 10032, 10049, 10058, 10066, 
+               10069, 10082, 10133, 10134, 10138, 10141,
+               10147, 10150, 10153, 10156, 10163, 10170,
+               10178, 10410)) { # intersect(intersect(branchshift_BF$Orth, branchshift_BM$Orth), intersect(branchshift_HF$Orth, branchshift_HM$Orth))[1:20]
+  
   BM <- plot_theta_jitter(orth, "BM")
   BF <- plot_theta_jitter(orth, "BF")
   HM <- plot_theta_jitter(orth, "HM")
@@ -335,7 +339,7 @@ for (orth in c(10019, 10023, 10410)) { # intersect(intersect(branchshift_BF$Orth
     plot_spacer() + Male + Female + Body + BM + BF + Head + HM + HF +
     plot_layout(widths = c(1,10,10), heights = c(1,10,10))
   
-  filepath <- paste0("results/Rplot/OUbs_v2/orth_", orth, "_v2.pdf")
+  filepath <- paste0("results/Rplot/OUbs_v2/orth_", orth, ".pdf")
   ggsave(filepath, final_plot, width = 40, height = 20)
 }
 
@@ -356,16 +360,23 @@ for (orth in c(10019, 10023, 10410)) { # intersect(intersect(branchshift_BF$Orth
 
 # library(eulerr)
 devtools::install_github("HaoqingDu/eulerr@layout")
+library(eulerr)
 
 
-plot_shift_euler <- function(df_female, df_male, seed = 9) {
-  set.seed(9)
+plot_shift_euler <- function(df_female, df_male, branch, seed = 9) {
+  set.seed(seed)
   
-  # Extract sets based on shift direction
-  up_female <- df_female$Orth[df_female$shift == "up"]
-  down_female <- df_female$Orth[df_female$shift == "down"]
-  up_male <- df_male$Orth[df_male$shift == "up"]
-  down_male <- df_male$Orth[df_male$shift == "down"]
+  # Extract sets based on shift 
+  shift <- paste0("shift.", branch, ".")
+  
+  up_female <- df_female$Orth[df_female[[shift]] == "up1" | 
+                                df_female[[shift]] == "up2"]
+  down_female <- df_female$Orth[df_female[[shift]] == "down1" |
+                                  df_female[[shift]] == "down2"]
+  up_male <- df_male$Orth[df_male[[shift]] == "up1" |
+                            df_male[[shift]] == "up2"]
+  down_male <- df_male$Orth[df_male[[shift]] == "down1" |
+                              df_male[[shift]] == "down2"]
   
   sets <- list(
     Upshift_Female = up_female,
@@ -373,16 +384,16 @@ plot_shift_euler <- function(df_female, df_male, seed = 9) {
     Upshift_Male = up_male,
     Downshift_Male = down_male
   )
-  
+
   # Generate Euler fit
   fit <- euler(sets)
-  
+
   # Plot
   plot(fit,
        quantities = list(type = "counts"),
        fills = list(fill = c("skyblue", "pink", "lightgreen", "orange"), alpha = 0.6),
        labels = list(font = 2))
-  
+
   # return(fit)
 }
 
@@ -408,46 +419,155 @@ plot_tree_euler_combo <- function(node_num, euler_plot) {
 }
 
 
+rev_branch <- c(6, 5, 4, 3, 2, 10, 9, 8)
+r_branch <- c(1, 2, 3, 4, 5, 8, 9, 10)
 
-euler_branches <- Map(plot_shift_euler, bf_list, bm_list)
-
-branch_numbers <- c(6, 5, 4, 3, 2, 1, 11, 10, 9, 8)
-
-euler_plots <- Map(plot_tree_euler_combo, branch_numbers, euler_branches)
+body_euler_plots <- list()
+for (i in 1:8) {
+  euler_branch <- plot_shift_euler(branchshift_BF, branchshift_BM, rev_branch[i])
+  euler_plot <- plot_tree_euler_combo(r_branch[i], euler_branch)
+  body_euler_plots[[as.character(i)]] <- euler_plot
+}
 
 body_euler <- annotate_figure(
-  ggarrange(plotlist = euler_plots, ncol = 3, nrow = 4, widths = c(1.5, 1.5)),
+  ggarrange(plotlist = body_euler_plots, ncol = 3, nrow = 3, widths = c(1.5, 1.5)),
   bottom = text_grob("Body", face = "bold", size = 16)
 )
 
+ggsave("./results/Rplot/body_euler_OUbs2.pdf", body_euler, width = 27, height = 20, bg = "white")
 
-ggsave("./results/Rplot/branchshifts/body_euler.png", body_euler, width = 27, height = 20, bg = "white")
-
-euler_branches <- Map(plot_shift_euler, hf_list, hm_list)
-
-euler_plots <- Map(plot_tree_euler_combo, branch_numbers, euler_branches)
+head_euler_plots <- list()
+for (i in 1:8) {
+  euler_branch <- plot_shift_euler(branchshift_HF, branchshift_HM, rev_branch[i])
+  euler_plot <- plot_tree_euler_combo(r_branch[i], euler_branch)
+  head_euler_plots[[as.character(i)]] <- euler_plot
+}
 
 head_euler <- annotate_figure(
-  ggarrange(plotlist = euler_plots, ncol = 3, nrow = 4, widths = c(1.5, 1.5)),
-  bottom = text_grob("Body", face = "bold", size = 16)
-)
-
-ggsave("./results/Rplot/branchshifts/head_euler.png", head_euler, width = 27, height = 20, bg = "white")
-
-
-euler_branches_filtered <- Map(plot_shift_euler, bf_filtered, bm_filtered)
-euler_plots_filtered <- Map(plot_tree_euler_combo, branch_numbers, euler_branches_filtered)
-body_euler_filtered <- annotate_figure(
-  ggarrange(plotlist = euler_plots_filtered, ncol = 3, nrow = 4, widths = c(1.5, 1.5)),
-  bottom = text_grob("Body", face = "bold", size = 16)
-)
-ggsave("./results/Rplot/branchshifts/body_euler_filtered.png", body_euler_filtered, width = 27, height = 20, bg = "white")
-
-euler_branches_filtered <- Map(plot_shift_euler, hf_filtered, hm_filtered)
-euler_plots_filtered <- Map(plot_tree_euler_combo, branch_numbers, euler_branches_filtered)
-head_euler_filtered <- annotate_figure(
-  ggarrange(plotlist = euler_plots_filtered, ncol = 3, nrow = 4, widths = c(1.5, 1.5)),
+  ggarrange(plotlist = head_euler_plots, ncol = 3, nrow = 3, widths = c(1.5, 1.5)),
   bottom = text_grob("Head", face = "bold", size = 16)
 )
-ggsave("./results/Rplot/branchshifts/head_euler_filtered.png", head_euler_filtered, width = 27, height = 20, bg = "white")
 
+ggsave("./results/Rplot/head_euler_OUbs2.pdf", head_euler, width = 27, height = 20, bg = "white")
+
+
+### Quadrant plot ----
+# Inspired by https://doi.org/10.1101/2025.10.10.681669 
+
+plot_quadrant <- function(df_female, df_male, shift_female, shift_male, branch, ancestor) {
+  if (ancestor != 11) {
+    female <- data.frame(
+    Orth = df_female[["Orth"]],
+    female = df_female[[paste0("theta.", branch)]] / 
+      df_female[[paste0("theta.", ancestor)]])
+  male <- data.frame(
+    Orth = df_male[["Orth"]],
+    male = df_male[[paste0("theta.", branch)]] / 
+      df_male[[paste0("theta.", ancestor)]])
+  } else {
+    female <- data.frame(
+      Orth = df_female[["Orth"]],
+      female = df_female[[paste0("theta.", branch)]] / 
+        df_female[["theta_root"]])
+    male <- data.frame(
+      Orth = df_male[["Orth"]],
+      male = df_male[[paste0("theta.", branch)]] / 
+        df_male[["theta_root"]])
+  }
+  
+  branch_data <- merge(female, male, by.x = "Orth", by.y = "Orth")
+
+  shift_female <- data.frame(
+    Orth = shift_female[["Orth"]],
+    female_shift = shift_female[[paste0("shift.", branch, ".")]]
+  )
+
+  branch_data <- merge(branch_data, shift_female, by.x = "Orth", by.y = "Orth")
+  
+  shift_male <- data.frame(
+    Orth = shift_male[["Orth"]],
+    male_shift = shift_male[[paste0("shift.", branch, ".")]]
+  )
+
+  branch_data <- merge(branch_data, shift_male, by.x = "Orth", by.y = "Orth")
+
+  branch_data$shift <- ifelse(branch_data$female_shift == "no" & branch_data$male_shift == "no", "no", "yes")
+
+  ggplot() +
+    geom_vline(xintercept = 0, linewidth = 0.8, color = "grey", linetype = "dashed") +
+    geom_hline(yintercept = 0, linewidth = 0.8, color = "grey", linetype = "dashed") +
+    geom_point(
+      data = subset(branch_data, shift == "no"),
+      aes(x = log(female), y = log(male)),
+      color = "grey", alpha = 0.7
+    ) +
+    geom_point(
+      data = subset(branch_data, shift == "yes"),
+      aes(x = log(female), y = log(male)),
+      color = "red", alpha = 0.7
+    ) +
+    theme_minimal() + 
+    theme(
+      panel.grid = element_blank(),
+      axis.line.x = element_line(color = "black", linewidth = 0.8),
+      axis.text.x = element_text(size = 20),
+      axis.title.x = element_text(size = 22),
+      axis.line.y = element_line(color = "black", linewidth = 0.8),
+      axis.text.y = element_text(size = 20),
+      axis.title.y = element_text(size = 22),
+      legend.position = "none"
+    )
+}
+
+plot_tree_quadrant_combo <- function(node_num, quadrant_plot) {
+  phylo <- read.nexus(file = "data/phylogeny/Drosophila_rooted_codon_strict_MAP.tre", )
+  phylo$edge.length <- phylo$edge.length / 10
+  p <- ggtree(phylo) + coord_flip() + scale_x_reverse()
+  grouped_tree <- groupClade(p, .node = node_num)
+  
+  # Tree plot
+  tree_plot <- grouped_tree +
+    aes(color = group) +
+    geom_tiplab(offset = -0.2, hjust = 0.15) +
+    scale_color_manual(values = c("1" = "blue", "0" = "black")) +
+    theme(legend.position = "none",
+          plot.margin = margin(5, 30, 5, 5))
+  
+  # Combine tree and Euler diagram
+  combined_plot <- plot_grid(tree_plot, quadrant_plot, ncol = 2, rel_widths =  c(1, 1.5))
+  return(combined_plot)
+}
+  
+branch_table <- data.frame(
+  rev_branch = c(6, 5, 4, 3, 2, 10, 9, 8),
+  r_branch = c(1, 2, 3, 4, 5, 8, 9, 10),
+  parent_branch = c(7, 7, 8, 9, 10, 11, 10, 9)
+  )
+
+body_quadrant_plots <- list()
+for (i in 1:8) {
+  quadrant_branch <- plot_quadrant(BF, BM, branchshift_BF, branchshift_BM, branch_table$rev_branch[i], branch_table$parent_branch[i])
+  quadrant_plot <- plot_tree_quadrant_combo(branch_table$r_branch[i], quadrant_branch)
+  body_quadrant_plots[[as.character(i)]] <- quadrant_plot
+}
+
+body_quadrant <- annotate_figure(
+  ggarrange(plotlist = body_quadrant_plots, ncol = 3, nrow = 3, widths = c(1.5, 1.5)),
+  bottom = text_grob("Body", face = "bold", size = 16)
+)
+
+ggsave("./results/Rplot/body_quadrant_OUbs2.pdf", body_quadrant, width = 27, height = 20, bg = "white")
+
+head_quadrant_plots <- list()
+for (i in 1:8) {
+  quadrant_branch <- plot_quadrant(HF, HM, branchshift_HF, branchshift_HM, branch_table$rev_branch[i], branch_table$parent_branch[i])
+  quadrant_plot <- plot_tree_quadrant_combo(branch_table$r_branch[i], quadrant_branch)
+  head_quadrant_plots[[as.character(i)]] <- quadrant_plot
+}
+
+head_quadrant <- annotate_figure(
+  ggarrange(plotlist = head_quadrant_plots, ncol = 3, nrow = 3, widths = c(1.5, 1.5)),
+  bottom = text_grob("Head", face = "bold", size = 16)
+)
+
+ggsave("./results/Rplot/head_quadrant_OUbs2.pdf", head_quadrant, width = 27, height = 20, bg = "white")
