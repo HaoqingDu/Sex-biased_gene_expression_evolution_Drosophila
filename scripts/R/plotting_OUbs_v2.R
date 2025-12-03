@@ -1,6 +1,6 @@
 # Plottting branchshift analysis
 # Author Hdu
-# Latest update 01.12.2025
+# Latest update 03.12.2025
 
 rm(list = ls())
 
@@ -22,7 +22,7 @@ library(ape)
 library(aplot)
 options("aplot_guides" = "keep")
 
-### Create a function
+### Summarize shifts ----
 
 process_shift_data <- function(df) {
   df <- na.omit(df)
@@ -62,74 +62,9 @@ write.csv(branchshift_BF, "results/R/OUbs_v2/branchshift_BF.csv", row.names = F)
 write.csv(branchshift_HM, "results/R/OUbs_v2/branchshift_HM.csv", row.names = F)
 write.csv(branchshift_HF, "results/R/OUbs_v2/branchshift_HF.csv", row.names = F)
 
-# phylo <- read.nexus(file = "data/phylogeny/Drosophila_rooted_codon_strict_MAP.tre", )
-# p <- ggtree(phylo)
-# 
-# node <- c(6, 5, 4, 3, 2, 1, 11, 10, 9, 8)
-# 
-# bf_up <- c()
-# bm_up <- c()
-# bf_down <- c()
-# bm_down <- c()
-# 
-# hf_up <- c()
-# hm_up <- c()
-# hf_down <- c()
-# hm_down <- c()
-# 
-# for (i in 1:10) {
-#   body_female_up <- sum(branchshift_BF[[paste0("shift.", i, ".")]] == "up")
-#   body_male_up <- sum(branchshift_BM[[paste0("shift.", i, ".")]] == "up")
-#   body_female_down <- sum(branchshift_BF[[paste0("shift.", i, ".")]] == "down")
-#   body_male_down <- sum(branchshift_BM[[paste0("shift.", i, ".")]] == "down")
-#   
-#   head_female_up <- sum(branchshift_HF[[paste0("shift.", i, ".")]] == "up")
-#   head_male_up <- sum(branchshift_HM[[paste0("shift.", i, ".")]] == "up")
-#   head_female_down <- sum(branchshift_HF[[paste0("shift.", i, ".")]] == "down")
-#   head_male_down <- sum(branchshift_HM[[paste0("shift.", i, ".")]] == "down")
-#   
-#   bf_up <- c(bf_up, body_female_up)
-#   bm_up <- c(bm_up, body_male_up)
-#   bf_down <- c(bf_down, body_female_down)
-#   bm_down <- c(bm_down, body_male_down)
-#   
-#   hf_up <- c(hf_up, head_female_up)
-#   hm_up <- c(hm_up, head_male_up)
-#   hf_down <- c(hf_down, head_female_down)
-#   hm_down <- c(hm_down, head_male_down)
-# }
-# 
-# df <- data.frame(node,
-#                  bf_up, bm_up, bf_down, bm_down,
-#                  hf_up, hm_up, hf_down, hm_down)
-# df$bf <- paste0("+", bf_up, "/-", bf_down)
-# df$bm <- paste0("+", bm_up, "/-", bm_down)
-# 
-# df <- merge(p$data, df, by.x = "node", by.y = "node")
-# 
-# p + 
-#   geom_text(data = df, aes(x= (2*x - branch.length)/2, label = bf), hjust = 0, vjust = 2, color = "red", size = 6) +
-#   geom_text(data = df, aes(x= (2*x - branch.length)/2, label = bm), hjust = 0, vjust = -2, color = "blue", size = 6) + 
-#   geom_tiplab()
 
+### Plotting ----
 
-# BM_theta <- t(BM[,c("theta_root", paste0("theta.", 1:10))])
-# colnames(BM_theta) <- paste0("orth", BM[,"Orth"])
-# node <- c(7, 6, 5, 4, 3, 2, 1, 11, 10, 9, 8)
-# BM_theta <- cbind(node, BM_theta)
-# BM_theta <- merge(p$data, BM_theta, by.x = "node", by.y = "node")
-# 
-# BM_shift <- t(branchshift_BM[,2:11])
-# colnames(BM_shift) <- paste0("orth", branchshift_BM[,"Orth"])
-# BM_shift <- rbind(shift.11 = "no", BM_shift)
-# # node <- c(7, 6, 5, 4, 3, 2, 1, 11, 10, 9, 8)
-# BM_shift <- cbind(node, BM_shift)
-# BM_shift <- merge(p$data, BM_shift, by.x = "node", by.y = "node")
-# 
-# bf <- sexhb == "BF"
-# bm <- sexhb == "BM"
-# hf <- sexhb == "HF"
-# hm <- sexhb == "HM"
 
 log_transform <- function(v) {
   sapply(v, function(x) {
@@ -141,26 +76,27 @@ log_transform <- function(v) {
   })
 }
 
+
+## Read files
+# Raw data
+exp_data <- read.csv2(file = "./data/Drosophila Heads and Bodies Expression/HeadsBodies_1to1_TPM.csv",
+                      sep = ",")
+
+# Extract and log-transform expression values from raw data
+# Remove unneccessary ID columns
+exp_data <- exp_data[,-(1:10)]
+
+rownames(exp_data) <- exp_data[,1] # change rownames
+exp_data <- exp_data[,-1]
+
+samples.id <- colnames(exp_data)
+# head(samples.id)
+
+species <- substr(samples.id, start = 1, stop = 4)
+sample.list <- strsplit(samples.id, "_")
+sexhb <- matrix(unlist(sample.list), nrow = length(sample.list), byrow = T)[,2]
+
 jitter_df <- function(orthogroup_id, cat) {
-  
-  ## Read files
-  # Raw data
-  exp_data <- read.csv2(file = "./data/Drosophila Heads and Bodies Expression/HeadsBodies_1to1_TPM.csv",
-                        sep = ",")
-  
-  # Extract and log-transform expression values from raw data
-  # Remove unneccessary ID columns
-  exp_data <- exp_data[,-(1:10)]
-  
-  rownames(exp_data) <- exp_data[,1] # change rownames
-  exp_data <- exp_data[,-1]
-  
-  samples.id <- colnames(exp_data)
-  # head(samples.id)
-  
-  species <- substr(samples.id, start = 1, stop = 4)
-  sample.list <- strsplit(samples.id, "_")
-  sexhb <- matrix(unlist(sample.list), nrow = length(sample.list), byrow = T)[,2]
   
   raw_values <- as.numeric(exp_data[rownames(exp_data) == orthogroup_id, sexhb == cat])
   log_values <- log_transform(raw_values)
@@ -273,7 +209,7 @@ plot_theta_jitter <- function(orth, cat) {
   shift <- ts[[2]]
   shift <- merge(p$data, shift, by.x = "node", by.y = "node")
   
-  # Make the jitter plot
+  # Make the tree plot
   p <- p %<+% theta +
     geom_tree(aes(color=theta), size = 2.5) + 
     scale_color_gradient2(low = "#E8EC83", mid = "#59DDD1", high = "#142588", 
@@ -300,15 +236,16 @@ plot_theta_jitter <- function(orth, cat) {
   
 }
 
-for (orth in c(10019, 10023, 10032, 10049, 10058, 10066, 
-               10069, 10082, 10133, 10134, 10138, 10141,
-               10147, 10150, 10153, 10156, 10163, 10170,
-               10178, 10410)) { # intersect(intersect(branchshift_BF$Orth, branchshift_BM$Orth), intersect(branchshift_HF$Orth, branchshift_HM$Orth))[1:20]
+for (orth in c(30429)) { # 10019, 10023, 10032, 10049, 10058, 10066, 
+  # 10069, 10082, 10133, 10134, 10138, 10141,
+  # 10147, 10150, 10153, 10156, 10163, 10170,
+  # 10178, 10410
+  # intersect(intersect(branchshift_BF$Orth, branchshift_BM$Orth), intersect(branchshift_HF$Orth, branchshift_HM$Orth))[1:20]
   
-  BM <- plot_theta_jitter(orth, "BM")
-  BF <- plot_theta_jitter(orth, "BF")
-  HM <- plot_theta_jitter(orth, "HM")
-  HF <- plot_theta_jitter(orth, "HF")
+  BM_tj <- plot_theta_jitter(orth, "BM")
+  BF_tj <- plot_theta_jitter(orth, "BF")
+  HM_tj <- plot_theta_jitter(orth, "HM")
+  HF_tj <- plot_theta_jitter(orth, "HF")
   
   # Build facet-style layout
   Body <- ggplot() +
@@ -336,7 +273,7 @@ for (orth in c(10019, 10023, 10032, 10049, 10058, 10066,
     coord_fixed()
   
   final_plot <- 
-    plot_spacer() + Male + Female + Body + BM + BF + Head + HM + HF +
+    plot_spacer() + Male + Female + Body + BM_tj + BF_tj + Head + HM_tj + HF_tj +
     plot_layout(widths = c(1,10,10), heights = c(1,10,10))
   
   filepath <- paste0("results/Rplot/OUbs_v2/orth_", orth, ".pdf")
@@ -345,6 +282,92 @@ for (orth in c(10019, 10023, 10032, 10049, 10058, 10066,
 
 # plot_theta_jitter(10070, "BF")
 # ggsave("results/Rplot/orth10070_BF.pdf", width = 25, height = 15)
+
+## How to test for the fit of the model?
+
+## the error between estiamted theta and the pecies mean?
+# use jitter_df() to get the expression data per gene per group
+
+est_error <- function(orthogroup_id, cat) {
+  exp_df <- jitter_df(orthogroup_id, cat)
+  exp_df <- na.omit(exp_df)
+  
+  mean_df <- aggregate(exp_df$log_expression, list(exp_df$sps), FUN=mean)
+  
+  ref <- data.frame(
+    rev_branch = 1:6,
+    sps = c("Dimm", "Dsub", "Dana", "Dsuz", "Dsim", "Dmel")
+  )
+  
+  mean_df <- merge(mean_df, ref, by.x = "Group.1", by.y = "sps")
+  
+  est_df <- read.csv(paste0("results/R/OUbs_v2/", cat, ".csv"))
+  est_df <- data.frame(
+    rev_branch = 1:6,
+    # lower = est_df[est_df$Orth == orthogroup_id,paste0("lower.", 1:6)], 
+    # upper = est_df[est_df$Orth == orthogroup_id,paste0("upper.", 1:6)],
+    median = as.numeric(est_df[est_df$Orth == orthogroup_id,paste0("theta.", 1:6)])
+  )
+  
+  df <- merge(mean_df, est_df, by.x = "rev_branch", by.y = "rev_branch")
+  
+  return(df)
+}
+
+error_data <- data.frame()
+
+for (cat in c("BF")) {
+  df <- read.csv(paste0("results/R/OUbs_v2/", cat, ".csv"))
+  df <- df[df$convergence == "TRUE", ]
+  
+  for (orth in df$Orth) {
+    df_orth <- df[df$Orth == orth,]
+    error_df <- est_error(orth, cat)
+    error <- mean(abs(error_df$x - error_df$median))
+    
+    alpha <- df_orth$alpha[1]
+    sigma <- df_orth$sigma[1]
+    t_half <- df_orth$t_half[1]
+    
+    error_data <- 
+      rbind(error_data,
+        data.frame(orth, cat, error, alpha, sigma, t_half))
+  }
+}
+
+ggplot() +
+  geom_point(data = error_data, aes(x = t_half, y = error, color = sigma)) +
+  scale_color_continuous(low = "blue", high = "red") +
+  geom_vline(xintercept = 49, linewidth = 0.8, color = "grey", linetype = "dashed") +
+  theme_minimal() +
+  theme(
+    panel.grid = element_blank(),
+    axis.line = element_line(color = "black", linewidth = 0.8),
+    axis.text = element_text(size = 20),
+    axis.title = element_text(size = 22)
+  )
+
+ggplot() +
+  geom_point(data = error_data, aes(x = sigma, y = error, color = t_half)) +
+  scale_color_continuous(low = "blue", high = "red") +
+  theme_minimal() +
+  theme(
+    panel.grid = element_blank(),
+    axis.line = element_line(color = "black", linewidth = 0.8),
+    axis.text = element_text(size = 20),
+    axis.title = element_text(size = 22)
+  )
+
+ggplot() +
+  geom_point(data = error_data, aes(x = sigma, y = alpha, color = error)) +
+  scale_color_continuous(low = "blue", high = "red") +
+  theme_minimal() +
+  theme(
+    panel.grid = element_blank(),
+    axis.line = element_line(color = "black", linewidth = 0.8),
+    axis.text = element_text(size = 20),
+    axis.title = element_text(size = 22)
+  )
 
 
 ### Euler diagram ----
@@ -458,20 +481,20 @@ plot_quadrant <- function(df_female, df_male, shift_female, shift_male, branch, 
   if (ancestor != 11) {
     female <- data.frame(
     Orth = df_female[["Orth"]],
-    female = df_female[[paste0("theta.", branch)]] / 
+    female = df_female[[paste0("theta.", branch)]] - 
       df_female[[paste0("theta.", ancestor)]])
   male <- data.frame(
     Orth = df_male[["Orth"]],
-    male = df_male[[paste0("theta.", branch)]] / 
+    male = df_male[[paste0("theta.", branch)]] - 
       df_male[[paste0("theta.", ancestor)]])
   } else {
     female <- data.frame(
       Orth = df_female[["Orth"]],
-      female = df_female[[paste0("theta.", branch)]] / 
+      female = df_female[[paste0("theta.", branch)]] - 
         df_female[["theta_root"]])
     male <- data.frame(
       Orth = df_male[["Orth"]],
-      male = df_male[[paste0("theta.", branch)]] / 
+      male = df_male[[paste0("theta.", branch)]] - 
         df_male[["theta_root"]])
   }
   
@@ -498,15 +521,15 @@ plot_quadrant <- function(df_female, df_male, shift_female, shift_male, branch, 
     geom_hline(yintercept = 0, linewidth = 0.8, color = "grey", linetype = "dashed") +
     geom_point(
       data = subset(branch_data, shift == "no"),
-      aes(x = log(female), y = log(male)),
+      aes(x = female, y = male),
       color = "grey", alpha = 0.7
     ) +
     geom_point(
       data = subset(branch_data, shift == "yes"),
-      aes(x = log(female), y = log(male)),
+      aes(x = female, y = male),
       color = "red", alpha = 0.7
     ) +
-    theme_minimal() + 
+    theme_minimal() +
     theme(
       panel.grid = element_blank(),
       axis.line.x = element_line(color = "black", linewidth = 0.8),
