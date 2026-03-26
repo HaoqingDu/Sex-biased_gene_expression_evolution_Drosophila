@@ -1,6 +1,6 @@
 # Plottting RevBayes output for Drosophila transcriptomics data
 # Author Hdu
-# Latest update 26.10.2025
+# Latest update 26.03.2026
 # Here we focus on the output from simple OU model with multi-samples
 
 
@@ -13,6 +13,7 @@ setwd("/home/hdu/Documents/Drosophila/")
 library(ggplot2)
 library(ggpubr)
 
+library(Cairo)
 
 ### Load data ----
 
@@ -516,6 +517,73 @@ ggsave("results/simpleOU_FMratio_head.png", plot = fig2c)
 
 # comparing theta
 
+plot_theta <- function(body_df, head_df, path) {
+  theta_b <- ggplot(body_df, aes(x = BF, y = BM, color = color)) +
+    geom_point(size = 2, alpha = 0.5) +
+    geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
+    labs(title = "body", color = "Sex bias") +
+    scale_x_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
+    scale_y_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
+    scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
+                       breaks = c("red", "blue", "grey"),
+                       labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
+    guides(color = guide_legend(override.aes = list(size = 6))) +
+    theme(
+      panel.grid.major = element_blank(),  # Remove major gridlines
+      panel.grid.minor = element_blank(),  # Remove minor gridlines
+      panel.background = element_blank(),
+      axis.line = element_line(color = "black"),  # Keep axis lines
+      legend.position = "bottom",
+      # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
+      legend.title = element_text(size = 27),  # Change legend title size
+      legend.text = element_text(size = 25),  # Change legend text size
+      axis.title.x = element_blank(),  # Adjust x-axis label size
+      axis.title.y = element_blank(),  # Adjust y-axis label size
+      axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
+      axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
+      plot.title = element_text(size = 30, hjust = 0.5)
+    )
+  
+  theta_h <- ggplot(head_df, aes(x = HF, y = HM, color = color)) +
+    geom_point(size = 2, alpha = 0.5) +
+    geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
+    labs(title = "head", color = "Sex bias") +
+    scale_x_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
+    scale_y_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
+    scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
+                       breaks = c("red", "blue", "grey"),
+                       labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
+    guides(color = guide_legend(override.aes = list(size = 6))) +
+    theme(
+      panel.grid.major = element_blank(),  # Remove major gridlines
+      panel.grid.minor = element_blank(),  # Remove minor gridlines
+      panel.background = element_blank(),
+      axis.line = element_line(color = "black"),  # Keep axis lines
+      legend.position = "bottom",
+      # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
+      legend.title = element_text(size = 27),  # Change legend title size
+      legend.text = element_text(size = 25),  # Change legend text size
+      axis.title.x = element_blank(),  # Adjust x-axis label size
+      axis.title.y = element_blank(),  # Adjust y-axis label size
+      axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
+      axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
+      plot.title = element_text(size = 30, hjust = 0.5)
+    )
+  
+  combined <- ggarrange(
+    theta_b, theta_h,
+    # labels = c("A", "B"),
+    ncol = 2, nrow = 1,
+    common.legend = TRUE,
+    legend = "right"
+  )
+  
+  combined <- annotate_figure(combined, left = text_grob(expression("Estimated " * theta * " in \u2642 (" * log[2] * TPM * ")"), rot = 90, size = 27),
+                  bottom = text_grob(expression("Estimated " * theta * " in \u2640 (" * log[2] * TPM * ")"), size = 27))
+  
+  ggsave(filename = path, plot = combined, device = cairo_pdf, width = 25, height = 12)  # require package Cairo
+}
+
 # BF & BM
 df2_b <- na.omit(data.frame(mat_theta[, c(1,2,3,6)]))
 df2_b$BF <- as.numeric(df2_b$BF)
@@ -524,7 +592,15 @@ df2_b$bf_body <- as.numeric(df2_b$bf_body)
 df2_b$color <- ifelse(log10(df2_b$bf_body) > 2 | log10(df2_b$bf_body) == Inf, "red",
                       ifelse(log10(df2_b$bf_body) < -2 | log10(df2_b$bf_body) == -Inf, "blue", "grey"))
 
+# HF & HM
+df2_h <- na.omit(data.frame(mat_theta[, c(1,4,5,7)]))
+df2_h$HF <- as.numeric(df2_h$HF)
+df2_h$HM <- as.numeric(df2_h$HM)
+df2_h$bf_head <- as.numeric(df2_h$bf_head)
+df2_h$color <- ifelse(log10(df2_h$bf_head) >= 2 | log10(df2_h$bf_head) == Inf, "red",
+                      ifelse(log10(df2_h$bf_head) <= -2 | log10(df2_h$bf_head) == -Inf, "blue", "grey"))
 
+plot_theta(body_df = df2_b, head_df = df2_h, path = "results/Rplot/TPM_simpleOU_theta_combined.pdf")
 
 # df2$FM <- df2$BF / df2$BM # theta could be minus, so don't use ratios
 
@@ -547,32 +623,7 @@ df2_b$color <- ifelse(log10(df2_b$bf_body) > 2 | log10(df2_b$bf_body) == Inf, "r
 #     axis.line = element_line(color = "black")  # Keep axis lines
 #   ) 
 
-fig4_theta_b <- ggplot(df2_b, aes(x = BF, y = BM, color = color)) +
-  geom_point(size = 1.5, alpha = 0.6) +
-  geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
-  labs(x = "Female", y = "Male", title = "body", color = "sex bias") +
-  scale_x_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
-  scale_y_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
-  scale_color_manual(values = c("grey" = "grey", "red" = "red", "blue" = "blue"),
-                     labels = c("grey" = "not significant", "red" = "female biased", "blue" = "male biased")) +
-  theme(
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black"),  # Keep axis lines
-    legend.position = "bottom",
-    # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
-    legend.title = element_text(size = 27),  # Change legend title size
-    legend.text = element_text(size = 25),  # Change legend text size
-    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
-    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
-    axis.text.x = element_text(size = 25),   # Adjust x-axis tick size
-    axis.text.y = element_text(size = 25),    # Adjust y-axis tick size
-    plot.title = element_text(size = 30, hjust = 0.5)
-  ) 
-ggsave("results/Rplot/TPM_simpleOU_theta_body.pdf", plot = fig4_theta_b)
-
-
+# filtering: more than two ind. express per sps
 filter_BF <- read.table(file = "results/R/filter_list/filtered_BF.txt")
 filter_BM <- read.table(file = "results/R/filter_list/filtered_BM.txt")
 filter_b <- intersect(filter_BF[,1], filter_BM[,1])
@@ -584,110 +635,6 @@ df2_b_filtered$bf_body <- as.numeric(df2_b_filtered$bf_body)
 df2_b_filtered$color <- ifelse(log10(df2_b_filtered$bf_body) > 2 | log10(df2_b_filtered$bf_body) == Inf, "red",
                                ifelse(log10(df2_b_filtered$bf_body) < -2 | log10(df2_b_filtered$bf_body) == -Inf, "blue", "grey"))
 
-# Save list of biased genes
-list_fb_filtered <- df2_b_filtered$Ortho[df2_b_filtered$color == "red"]
-write.table(list_fb_filtered, file = "results/R/gene_list/list_female_body.txt", row.names = F, col.names = F)
-
-list_mb_filtered <- df2_b_filtered$Ortho[df2_b_filtered$color == "blue"]
-write.table(list_mb_filtered, file = "results/R/gene_list/list_male_body.txt", row.names = F, col.names = F)
-
-fig4_theta_b_filtered <- ggplot(df2_b_filtered, aes(x = BF, y = BM, color = color)) +
-  geom_point(size = 1.5, alpha = 0.6) +
-  geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
-  labs(x = "Female", y = "Male", title = "body", color = "sex bias") +
-  scale_x_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
-  scale_y_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
-  scale_color_manual(values = c("grey" = "grey", "red" = "red", "blue" = "blue"),
-                     labels = c("grey" = "not significant", "red" = "female biased", "blue" = "male biased")) +
-  theme(
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black"),  # Keep axis lines
-    legend.position = "bottom",
-    # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
-    legend.title = element_text(size = 27),  # Change legend title size
-    legend.text = element_text(size = 25),  # Change legend text size
-    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
-    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
-    axis.text.x = element_text(size = 25),   # Adjust x-axis tick size
-    axis.text.y = element_text(size = 25),    # Adjust y-axis tick size
-    plot.title = element_text(size = 30, hjust = 0.5)
-  ) 
-
-ggsave("results/Rplot/TPM_simpleOU_theta_body.pdf", plot = fig4_theta_b_filtered)
-
-filter_B <- read.table(file = "results/R/filter_list/ExpGene_B.txt")
-
-df2_b_filtered2 <- data.frame(mat_theta[mat_theta$Ortho %in% filter_B[,1], c(1,2,3,6)])
-df2_b_filtered2$BF <- as.numeric(df2_b_filtered2$BF)
-df2_b_filtered2$BM <- as.numeric(df2_b_filtered2$BM)
-df2_b_filtered2$bf_body <- as.numeric(df2_b_filtered2$bf_body)
-df2_b_filtered2$color <- ifelse(log10(df2_b_filtered2$bf_body) > 2 | log10(df2_b_filtered2$bf_body) == Inf, "red",
-                               ifelse(log10(df2_b_filtered2$bf_body) < -2 | log10(df2_b_filtered2$bf_body) == -Inf, "blue", "grey"))
-
-fig4_theta_b_filtered2 <- ggplot(df2_b_filtered2, aes(x = BF, y = BM, color = color)) +
-  geom_point(size = 1.5, alpha = 0.6) +
-  geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
-  labs(x = "Female", y = "Male", title = "body", color = "sex bias") +
-  scale_x_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
-  scale_y_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
-  scale_color_manual(values = c("grey" = "grey", "red" = "red", "blue" = "blue"),
-                     labels = c("grey" = "not significant", "red" = "female biased", "blue" = "male biased")) +
-  theme(
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black"),  # Keep axis lines
-    legend.position = "bottom",
-    # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
-    legend.title = element_text(size = 27),  # Change legend title size
-    legend.text = element_text(size = 25),  # Change legend text size
-    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
-    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
-    axis.text.x = element_text(size = 25),   # Adjust x-axis tick size
-    axis.text.y = element_text(size = 25),    # Adjust y-axis tick size
-    plot.title = element_text(size = 30, hjust = 0.5)
-  ) 
-
-# HF & HM
-
-df2_h <- na.omit(data.frame(mat_theta[, c(1,4,5,7)]))
-df2_h$HF <- as.numeric(df2_h$HF)
-df2_h$HM <- as.numeric(df2_h$HM)
-df2_h$bf_head <- as.numeric(df2_h$bf_head)
-df2_h$color <- ifelse(log10(df2_h$bf_head) >= 2 | log10(df2_h$bf_head) == Inf, "red",
-                      ifelse(log10(df2_h$bf_head) <= -2 | log10(df2_h$bf_head) == -Inf, "blue", "grey"))
-
-
-# Create the dot plot
-
-fig4_theta_h <- ggplot(df2_h, aes(x = HF, y = HM, color = color)) +
-  geom_point(size = 1.5) +
-  geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
-  labs(x = "Female", y = "Male", title = "head", color = "log_10 Bayes Factor") +
-  scale_x_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
-  scale_y_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
-  scale_color_manual(
-    values = c("grey" = "grey", "red" = "red", "blue" = "blue"),
-    labels = c("grey" = "not significant", "red" = "female biased", "blue" = "male biased")) +
-  theme(
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black"),  # Keep axis lines
-    legend.position = "bottom",
-    # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
-    legend.title = element_text(size = 27),  # Change legend title size
-    legend.text = element_text(size = 25),  # Change legend text size
-    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
-    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
-    axis.text.x = element_text(size = 25),   # Adjust x-axis tick size
-    axis.text.y = element_text(size = 25),    # Adjust y-axis tick size
-    plot.title = element_text(size = 30, hjust = 0.5)
-  ) 
-ggsave("results/Rplot/TPM_simpleOU_theta_head.pdf", plot = fig4_theta_h)
-
 filter_HF <- read.table(file = "results/R/filter_list/filtered_HF.txt")
 filter_HM <- read.table(file = "results/R/filter_list/filtered_HM.txt")
 filter_h <- intersect(filter_HF[,1], filter_HM[,1])
@@ -697,42 +644,33 @@ df2_h_filtered$HF <- as.numeric(df2_h_filtered$HF)
 df2_h_filtered$HM <- as.numeric(df2_h_filtered$HM)
 df2_h_filtered$bf_head <- as.numeric(df2_h_filtered$bf_head)
 df2_h_filtered$color <- ifelse(log10(df2_h_filtered$bf_head) >= 2 | log10(df2_h_filtered$bf_head) == Inf, "red",
-                      ifelse(log10(df2_h_filtered$bf_head) <= -2 | log10(df2_h_filtered$bf_head) == -Inf, "blue", "grey"))
+                               ifelse(log10(df2_h_filtered$bf_head) <= -2 | log10(df2_h_filtered$bf_head) == -Inf, "blue", "grey"))
+
 
 # Save list of biased genes
-list_fh_filtered <- df2_h_filtered$Ortho[df2_h_filtered$color == "red"]
-write.table(list_fh_filtered, file = "results/R/gene_list/list_female_head.txt", row.names = F, col.names = F)
+# list_fb_filtered <- df2_b_filtered$Ortho[df2_b_filtered$color == "red"]
+# write.table(list_fb_filtered, file = "results/R/gene_list/list_female_body.txt", row.names = F, col.names = F)
+# 
+# list_mb_filtered <- df2_b_filtered$Ortho[df2_b_filtered$color == "blue"]
+# write.table(list_mb_filtered, file = "results/R/gene_list/list_male_body.txt", row.names = F, col.names = F)
+# 
+# list_fh_filtered <- df2_h_filtered$Ortho[df2_h_filtered$color == "red"]
+# write.table(list_fh_filtered, file = "results/R/gene_list/list_female_head.txt", row.names = F, col.names = F)
+# 
+# list_mb_filtered <- df2_h_filtered$Ortho[df2_h_filtered$color == "blue"]
+# write.table(list_mh_filtered, file = "results/R/gene_list/list_male_head.txt", row.names = F, col.names = F)
 
-list_mb_filtered <- df2_h_filtered$Ortho[df2_h_filtered$color == "blue"]
-write.table(list_mh_filtered, file = "results/R/gene_list/list_male_head.txt", row.names = F, col.names = F)
+plot_theta(body_df = df2_b_filtered, head_df = df2_h_filtered, path = "results/Rplot/TPM_simpleOU_theta_combined_f1.pdf")
 
+# filtering: Expressed genes based on DESeq2?
+filter_B <- read.table(file = "results/R/filter_list/ExpGene_B.txt")
 
-fig4_theta_h_filtered <- ggplot(df2_h_filtered, aes(x = HF, y = HM, color = color)) +
-  geom_point(size = 1.5) +
-  geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
-  labs(x = "Female", y = "Male", title = "head", color = "log_10 Bayes Factor") +
-  scale_x_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
-  scale_y_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
-  scale_color_manual(
-    values = c("grey" = "grey", "red" = "red", "blue" = "blue"),
-    labels = c("grey" = "not significant", "red" = "female biased", "blue" = "male biased")) +
-  theme(
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black"),  # Keep axis lines
-    legend.position = "bottom",
-    # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
-    legend.title = element_text(size = 27),  # Change legend title size
-    legend.text = element_text(size = 25),  # Change legend text size
-    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
-    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
-    axis.text.x = element_text(size = 25),   # Adjust x-axis tick size
-    axis.text.y = element_text(size = 25),    # Adjust y-axis tick size
-    plot.title = element_text(size = 30, hjust = 0.5)
-  ) 
-
-ggsave("results/Rplot/TPM_simpleOU_theta_head.pdf", plot = fig4_theta_h_filtered)
+df2_b_filtered2 <- data.frame(mat_theta[mat_theta$Ortho %in% filter_B[,1], c(1,2,3,6)])
+df2_b_filtered2$BF <- as.numeric(df2_b_filtered2$BF)
+df2_b_filtered2$BM <- as.numeric(df2_b_filtered2$BM)
+df2_b_filtered2$bf_body <- as.numeric(df2_b_filtered2$bf_body)
+df2_b_filtered2$color <- ifelse(log10(df2_b_filtered2$bf_body) > 2 | log10(df2_b_filtered2$bf_body) == Inf, "red",
+                               ifelse(log10(df2_b_filtered2$bf_body) < -2 | log10(df2_b_filtered2$bf_body) == -Inf, "blue", "grey"))
 
 filter_H <- read.table(file = "results/R/filter_list/ExpGene_H.txt")
 
@@ -743,65 +681,7 @@ df2_h_filtered2$bf_head <- as.numeric(df2_h_filtered2$bf_head)
 df2_h_filtered2$color <- ifelse(log10(df2_h_filtered2$bf_head) >= 2 | df2_h_filtered2$bf_head == Inf, "red",
                                ifelse(log10(df2_h_filtered2$bf_head) <= -2 | df2_h_filtered2$bf_head == -Inf, "blue", "grey"))
 
-fig4_theta_h_filtered2 <- ggplot(df2_h_filtered2, aes(x = HF, y = HM, color = color)) +
-  geom_point(size = 1.5) +
-  geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
-  labs(x = "Female", y = "Male", title = "head", color = "log_10 Bayes Factor") +
-  scale_x_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
-  scale_y_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
-  scale_color_manual(
-    values = c("grey" = "grey", "red" = "red", "blue" = "blue"),
-    labels = c("grey" = "not significant", "red" = "female biased", "blue" = "male biased")) +
-  theme(
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black"),  # Keep axis lines
-    legend.position = "bottom",
-    # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
-    legend.title = element_text(size = 27),  # Change legend title size
-    legend.text = element_text(size = 25),  # Change legend text size
-    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
-    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
-    axis.text.x = element_text(size = 25),   # Adjust x-axis tick size
-    axis.text.y = element_text(size = 25),    # Adjust y-axis tick size
-    plot.title = element_text(size = 30, hjust = 0.5)
-  )
-
-combined_plot <- ggarrange(
-  fig4_theta_b, fig4_theta_h,
-  # labels = c("A", "B"),
-  ncol = 2, nrow = 1,
-  common.legend = TRUE,
-  legend = "bottom"
-)
-
-combined_plot_filtered <- ggarrange(
-  fig4_theta_b_filtered, fig4_theta_h_filtered,
-  # labels = c("A", "B"),
-  ncol = 2, nrow = 1,
-  common.legend = TRUE,
-  legend = "bottom"
-)
-
-combined_plot_filtered2 <- ggarrange(
-  fig4_theta_b_filtered2, fig4_theta_h_filtered2,
-  # labels = c("A", "B"),
-  ncol = 2, nrow = 1,
-  common.legend = TRUE,
-  legend = "bottom"
-)
-
-# combined_plot <- annotate_figure(
-#   combined_plot,
-#   top = text_grob("Drosophila Theta Comparison", face = "bold", size = 16)
-# )
-
-ggsave("results/TPM_simpleOU_theta_full_combined_2207.png", plot = combined_plot, width = 18, height = 10, bg = "white")
-
-ggsave("results/TPM_simpleOU_theta_filtered_combined.png", plot = combined_plot_filtered, width = 18, height = 10, bg = "white")
-
-ggsave("results/TPM_simpleOU_theta_filtered2_combined.png", plot = combined_plot_filtered2, width = 18, height = 10, bg = "white")
+plot_theta(body_df = df2_b_filtered2, head_df = df2_h_filtered2, path = "results/Rplot/TPM_simpleOU_theta_combined_f2.pdf")
 
 
 
