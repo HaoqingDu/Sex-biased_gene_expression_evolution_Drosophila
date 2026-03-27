@@ -821,6 +821,8 @@ plot_hl <- function(body_df, head_df, color = "theta", path) {
   }
   
   hl_b <- ggplot() +
+    annotate("rect", xmin = 0, xmax = 48, ymin = 0, ymax = 48,
+             fill = "lightyellow") +
     geom_point(data = subset(body_df, body_df[[col_body]] == "grey"),
                aes(x = BF, y = BM, color = .data[[col_body]]),
                size = 2, alpha = 0.4) +
@@ -833,6 +835,7 @@ plot_hl <- function(body_df, head_df, color = "theta", path) {
     scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
                        breaks = c("red", "blue", "grey"),
                        labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
+    labs(title = "body", color = expression("Sex bias in " * theta)) +
     guides(color = guide_legend(override.aes = list(size = 6))) +
     theme(
       panel.grid.major = element_blank(),  # Remove major gridlines
@@ -851,6 +854,8 @@ plot_hl <- function(body_df, head_df, color = "theta", path) {
     )
   
   hl_h <- ggplot() +
+    annotate("rect", xmin = 0, xmax = 48, ymin = 0, ymax = 48,
+             fill = "lightyellow") +
     geom_point(data = subset(head_df, head_df[[col_head]] == "grey"),
                aes(x = HF, y = HM, color = .data[[col_head]]),
                size = 2, alpha = 0.4) +
@@ -863,6 +868,7 @@ plot_hl <- function(body_df, head_df, color = "theta", path) {
     scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
                        breaks = c("red", "blue", "grey"),
                        labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
+    labs(title = "head", color = expression("Sex bias in " * theta)) +
     guides(color = guide_legend(override.aes = list(size = 6))) +
     theme(
       panel.grid.major = element_blank(),  # Remove major gridlines
@@ -888,8 +894,8 @@ plot_hl <- function(body_df, head_df, color = "theta", path) {
     legend = "right"
   )
 
-  combined <- annotate_figure(combined, left = text_grob(expression("Estimated " * t[1/2] * " in \u2642 (" * log[2] * TPM * ")"), rot = 90, size = 27),
-                              bottom = text_grob(expression("Estimated " * t[1/2] * " in \u2640 (" * log[2] * TPM * ")"), size = 27))
+  combined <- annotate_figure(combined, left = text_grob(expression("Estimated " * t[1/2] * " in \u2642 (Myrs)"), rot = 90, size = 27),
+                              bottom = text_grob(expression("Estimated " * t[1/2] * " in \u2640 (Myrs)"), size = 27))
 
   ggsave(filename = path, plot = combined, device = cairo_pdf, width = 25, height = 12)  # require package Cairo
 }
@@ -902,6 +908,8 @@ df4_b$bf_body <- as.numeric(df4_b$bf_body)
 df4_b$color <- ifelse(log10(df4_b$bf_body) > 1 | log10(df4_b$bf_body) == Inf, "red",
                       ifelse(log10(df4_b$bf_body) < -1 | log10(df4_b$bf_body) == -Inf, "blue", "grey"))
 df4_b$color_theta <- df2_b$color
+df4_b$color_theta <- factor(df4_b$color_theta,
+                            levels = c("red", "blue", "grey"))
 
 # HF & HM
 df4_h <- na.omit(data.frame(mat_half[, c(1,4,5,7)]))
@@ -911,9 +919,94 @@ df4_h$bf_head <- as.numeric(df4_h$bf_head)
 df4_h$color <- ifelse(log10(df4_h$bf_head) > 1 | log10(df4_h$bf_head) == Inf, "red",
                       ifelse(log10(df4_h$bf_head) < -1 | log10(df4_h$bf_head) == -Inf, "blue", "grey"))
 df4_h$color_theta <- df2_h$color
+df4_h$color_theta <- factor(df4_h$color_theta,
+                            levels = c("red", "blue", "grey"))
 
 plot_hl(body_df = df4_b, head_df = df4_h, color = "theta", path = "results/Rplot/TPM_simpleOU_hl_theta.pdf")
 
+my_comparisons <- list( c("blue", "grey"), c("blue", "red"))
+ggboxplot(data = df4_b, x = "color_theta", y = "BM", color = "color_theta") +
+  scale_x_discrete(labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
+  scale_y_continuous(breaks = seq(0, 150, 50), limits = c(0, 200)) +
+  scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
+                     breaks = c("red", "blue", "grey")) +
+  labs(title = "Male Body", x = expression("Sex bias in " * theta), y = expression(t[1/2] * "(Myrs)")) +
+  theme(
+    axis.line = element_line(color = "black"),  # Keep axis lines
+    legend.position = "none",
+    # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
+    # legend.title = element_text(size = 27),  # Change legend title size
+    # legend.text = element_text(size = 25),  # Change legend text size
+    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
+    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
+    axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
+    axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
+    plot.title = element_text(size = 30, hjust = 0.5)
+  ) +
+  stat_compare_means(comparisons = my_comparisons, size = 7) # Add pairwise comparisons p-value
+
+my_comparisons <- list( c("red", "grey"), c("blue", "red"))
+ggboxplot(data = df4_b, x = "color_theta", y = "BF", color = "color_theta") +
+  scale_x_discrete(labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
+  scale_y_continuous(breaks = seq(0, 150, 50), limits = c(0, 200)) +
+  scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
+                     breaks = c("red", "blue", "grey")) +
+  labs(title = "Female Body", x = expression("Sex bias in " * theta), y = expression(t[1/2] * "(Myrs)")) +
+  theme(
+    axis.line = element_line(color = "black"),  # Keep axis lines
+    legend.position = "none",
+    # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
+    # legend.title = element_text(size = 27),  # Change legend title size
+    # legend.text = element_text(size = 25),  # Change legend text size
+    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
+    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
+    axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
+    axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
+    plot.title = element_text(size = 30, hjust = 0.5)
+  ) +
+  stat_compare_means(comparisons = my_comparisons, size = 7) # Add pairwise comparisons p-value
+
+# my_comparisons <- list( c("blue", "grey"), c("blue", "red"))
+ggboxplot(data = df4_h, x = "color_theta", y = "HM", color = "color_theta") +
+  scale_x_discrete(drop = FALSE, labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
+  scale_y_continuous(breaks = seq(0, 150, 50), limits = c(0, 200)) +
+  scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
+                     breaks = c("red", "blue", "grey"),
+                     drop = FALSE) +
+  labs(title = "Male Head", x = expression("Sex bias in " * theta), y = expression(t[1/2] * "(Myrs)")) +
+  theme(
+    axis.line = element_line(color = "black"),  # Keep axis lines
+    legend.position = "none",
+    # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
+    # legend.title = element_text(size = 27),  # Change legend title size
+    # legend.text = element_text(size = 25),  # Change legend text size
+    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
+    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
+    axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
+    axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
+    plot.title = element_text(size = 30, hjust = 0.5)
+  ) 
+
+my_comparisons <- list( c("red", "grey"))
+ggboxplot(data = df4_h, x = "color_theta", y = "HF", color = "color_theta") +
+  scale_x_discrete(drop = FALSE,labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
+  scale_y_continuous(breaks = seq(0, 150, 50), limits = c(0, 200)) +
+  scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
+                     breaks = c("red", "blue", "grey")) +
+  labs(title = "Female Head", x = expression("Sex bias in " * theta), y = expression(t[1/2] * "(Myrs)")) +
+  theme(
+    axis.line = element_line(color = "black"),  # Keep axis lines
+    legend.position = "none",
+    # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
+    # legend.title = element_text(size = 27),  # Change legend title size
+    # legend.text = element_text(size = 25),  # Change legend text size
+    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
+    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
+    axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
+    axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
+    plot.title = element_text(size = 30, hjust = 0.5)
+  ) +
+  stat_compare_means(comparisons = my_comparisons, size = 7) # Add pairwise comparisons p-value
 
 # Create the dot plot
 # 
