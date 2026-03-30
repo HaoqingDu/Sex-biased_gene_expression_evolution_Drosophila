@@ -227,294 +227,6 @@ mat_p_th <- read.csv(file = "results/R/TPM_pth_ou.csv", sep = ",")
 
 ### Plotting ----
 
-### Dot plot
-
-# BF
-# prepare the data
-df <- na.omit(data.frame(mat_sigma[,c(1,2)]))
-
-df$BF <- as.numeric(df$BF)
-
-df$Ortho <- factor(df$Ortho, levels = df$Ortho[order(df$BF)])
-
-# Create the dot plot
-fig1a <- ggplot(df, aes(x = Ortho, y = BF)) +
-  geom_point(size = 0.5, color = "blue") +
-  ylim(0, 0.75) +
-  labs(x = "Gene Index", y = "sigma", title = "Drosophila Female Body GE") +
-  theme(
-    axis.text.x = element_blank(),  # Remove x-axis text
-    axis.ticks.x = element_blank(),  # Remove x-axis ticks
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black")  # Keep axis lines
-  )
-
-ggsave("results/TPM_simpleOU_BF_sigma.png", plot = fig1a)
-
-# BM
-# prepare the data
-df <- na.omit(data.frame(mat_sigma[,c(1,3)]))
-
-df$BM <- as.numeric(df$BM)
-
-df$Ortho <- factor(df$Ortho, levels = df$Ortho[order(df$BM)])
-
-# Create the dot plot
-fig1b <- ggplot(df, aes(x = Ortho, y = BM)) +
-  geom_point(size = 0.5, color = "blue") +
-  ylim(0, 0.75) +
-  labs(x = "Gene Index", y = "sigma", title = "Drosophila Male Body GE") +
-  theme(
-    axis.text.x = element_blank(),  # Remove x-axis text
-    axis.ticks.x = element_blank(),  # Remove x-axis ticks
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black")  # Keep axis lines
-  ) 
-
-ggsave("results/simpleOU_BM_sigma.png", plot = fig1b)
-
-# HF
-# prepare the data
-df <- na.omit(data.frame(mat_sigma[,c(1,4)]))
-
-df$HF <- as.numeric(df$HF)
-
-df$Ortho <- factor(df$Ortho, levels = df$Ortho[order(df$HF)])
-
-# Create the dot plot
-fig1c <- ggplot(df, aes(x = Ortho, y = HF)) +
-  geom_point(size = 0.5, color = "blue") +
-  ylim(0, 0.75) +
-  labs(x = "Gene Index", y = "sigma", title = "Drosophila Female Head GE") +
-  theme(
-    axis.text.x = element_blank(),  # Remove x-axis text
-    axis.ticks.x = element_blank(),  # Remove x-axis ticks
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black")  # Keep axis lines
-  ) 
-
-ggsave("results/simpleOU_HF_sigma.png", plot = fig1c)
-
-# HM
-# prepare the data
-df <- na.omit(data.frame(mat_sigma[,c(1,5)]))
-
-df$HM <- as.numeric(df$HM)
-
-df$Ortho <- factor(df$Ortho, levels = df$Ortho[order(df$HM)])
-
-# Create the dot plot
-fig1d <- ggplot(df, aes(x = Ortho, y = HM)) +
-  geom_point(size = 0.5, color = "blue") +
-  ylim(0, 0.75) +
-  labs(x = "Gene Index", y = "sigma", title = "Drosophila Male Head GE") +
-  theme(
-    axis.text.x = element_blank(),  # Remove x-axis text
-    axis.ticks.x = element_blank(),  # Remove x-axis ticks
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black")  # Keep axis lines
-  ) 
-
-ggsave("results/simpleOU_HM_sigma.png", plot = fig1d)
-
-
-### alpha
-### Dot plot
-
-# BF
-# prepare the data
-df3 <- na.omit(data.frame(mat_alpha[,c(1,2)]))
-
-df3$BF <- as.numeric(df3$BF)
-
-df3$Ortho <- factor(df3$Ortho, levels = df3$Ortho[order(df3$BF)])
-
-# Create the dot plot
-fig3a <- ggplot(df3, aes(x = Ortho, y = BF)) +
-  geom_point(size = 0.5, color = "blue") +
-  ylim(0, 0.1) +
-  labs(x = "Gene Index", y = "alpha", title = "Drosophila Female Body GE") +
-  theme(
-    axis.text.x = element_blank(),  # Remove x-axis text
-    axis.ticks.x = element_blank(),  # Remove x-axis ticks
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black")  # Keep axis lines
-  )
-
-ggsave("results/simpleOU_BF_alpha.png", plot = fig3a)
-
-hist_alpha_bf <- ggplot(data = df3, aes(x = BF)) +
-  geom_histogram(binwidth = 0.001, fill = "lightblue", color = "black") +
-  labs(x = "alpha", y = "Nr. gene") +
-  theme_classic()+
-  scale_x_continuous(limits = c(0, 0.06))
-
-ggsave("results/Rplot/simpleOU_BF_alpha_hist.png", plot = hist_alpha_bf)
-
-# BM
-# prepare the data
-df3 <- na.omit(data.frame(mat_alpha[,c(1,3)]))
-
-df3$BM <- as.numeric(df3$BM)
-
-df3$Ortho <- factor(df3$Ortho, levels = df3$Ortho[order(df3$BM)])
-
-# Create the dot plot
-fig3b <- ggplot(df3, aes(x = Ortho, y = BM)) +
-  geom_point(size = 0.5, color = "blue") +
-  ylim(0, 0.3) +
-  labs(x = "Gene Index", y = "alpha", title = "Drosophila Male Body GE") +
-  theme(
-    axis.text.x = element_blank(),  # Remove x-axis text
-    axis.ticks.x = element_blank(),  # Remove x-axis ticks
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black")  # Keep axis lines
-  )
-
-ggsave("results/simpleOU_BM_alpha.png", plot = fig3b)
-
-hist_alpha_bm <- ggplot(data = df3, aes(x = BM)) +
-  geom_histogram(binwidth = 0.001, fill = "lightblue", color = "black") +
-  labs(x = "alpha", y = "Nr. gene") +
-  theme_classic()+
-  scale_x_continuous(limits = c(0, 0.06))
-
-ggsave("results/Rplot/simpleOU_BM_alpha_hist.png", plot = hist_alpha_bm)
-
-# HF
-# prepare the data
-df3 <- na.omit(data.frame(mat_alpha[,c(1,4)]))
-
-df3$HF <- as.numeric(df3$HF)
-
-df3$Ortho <- factor(df3$Ortho, levels = df3$Ortho[order(df3$HF)])
-
-# Create the dot plot
-fig3c <- ggplot(df3, aes(x = Ortho, y = HF)) +
-  geom_point(size = 0.5, color = "blue") +
-  ylim(0, 0.3) +
-  labs(x = "Gene Index", y = "alpha", title = "Drosophila Female Head GE") +
-  theme(
-    axis.text.x = element_blank(),  # Remove x-axis text
-    axis.ticks.x = element_blank(),  # Remove x-axis ticks
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black")  # Keep axis lines
-  )
-
-ggsave("results/simpleOU_HF_alpha.png", plot = fig3c)
-
-hist_alpha_hf <- ggplot(data = df3, aes(x = HF)) +
-  geom_histogram(binwidth = 0.001, fill = "lightblue", color = "black") +
-  labs(x = "alpha", y = "Nr. gene") +
-  theme_classic()+
-  scale_x_continuous(limits = c(0, 0.06))
-
-ggsave("results/Rplot/simpleOU_HF_alpha_hist.png", plot = hist_alpha_hf)
-
-# HM
-# prepare the data
-df3 <- na.omit(data.frame(mat_alpha[,c(1,5)]))
-
-df3$HM <- as.numeric(df3$HM)
-
-df3$Ortho <- factor(df3$Ortho, levels = df3$Ortho[order(df3$HM)])
-
-# Create the dot plot
-fig3d <- ggplot(df3, aes(x = Ortho, y = HM)) +
-  geom_point(size = 0.5, color = "blue") +
-  ylim(0, 0.3) +
-  labs(x = "Gene Index", y = "alpha", title = "Drosophila Male Head GE") +
-  theme(
-    axis.text.x = element_blank(),  # Remove x-axis text
-    axis.ticks.x = element_blank(),  # Remove x-axis ticks
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black")  # Keep axis lines
-  )
-
-ggsave("results/simpleOU_HM_alpha.png", plot = fig3d)
-
-hist_alpha_hm <- ggplot(data = df3, aes(x = HM)) +
-  geom_histogram(binwidth = 0.001, fill = "lightblue", color = "black") +
-  labs(x = "alpha", y = "Nr. gene") +
-  theme_classic()+
-  scale_x_continuous(limits = c(0, 0.06))
-
-ggsave("results/simpleOU_HM_alpha_hist.png", plot = hist_alpha_hm)
-
-### plot the ratios
-
-# comparing two sexes
-
-df2 <- na.omit(data.frame(mat_sigma[, c(1,2,3)]))
-df2$BF <- as.numeric(df2$BF)
-df2$BM <- as.numeric(df2$BM)
-df2$FM <- df2$BF / df2$BM
-
-df2$Ortho <- factor(df2$Ortho, levels = df2$Ortho[order(df2$FM)])
-
-# Create the dot plot
-fig2a <- ggplot(df2, aes(x = Ortho, y = FM)) +
-  geom_point(size = 0.5, color = "blue") +
-  geom_hline(yintercept = 1, linetype = "dotted", color = "grey", linewidth = 1.0) +
-  labs(x = "Gene Index", y = "ratio", title = "Drosophila Body Female/Male") +
-  scale_y_log10(breaks = c(0.01, 0.1, 1, 10, 100),
-                labels = scales::label_number(),
-                limits = c(0.01, 100)) +
-  theme(
-    axis.text.x = element_blank(),  # Remove x-axis text
-    axis.ticks.x = element_blank(),  # Remove x-axis ticks
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black")  # Keep axis lines
-  ) 
-
-ggsave("results/simpleOU_FMratio_body.png", plot = fig2a)
-
-
-df2 <- na.omit(data.frame(mat_sigma[, c(1,4,5)]))
-df2$HF <- as.numeric(df2$HF)
-df2$HM <- as.numeric(df2$HM)
-df2$FM <- df2$HF / df2$HM
-
-df2$Ortho <- factor(df2$Ortho, levels = df2$Ortho[order(df2$FM)])
-
-# Create the dot plot
-fig2c <- ggplot(df2, aes(x = Ortho, y = FM)) +
-  geom_point(size = 0.5, color = "blue") +
-  geom_hline(yintercept = 1, linetype = "dotted", color = "grey", linewidth = 1.0) +
-  labs(x = "Gene Index", y = "ratio", title = "Drosophila Head Female/Male") +
-  scale_y_log10(breaks = c(0.01, 0.1, 1, 10, 100),
-                labels = scales::label_number(),
-                limits = c(0.01, 100)) +
-  theme(
-    axis.text.x = element_blank(),  # Remove x-axis text
-    axis.ticks.x = element_blank(),  # Remove x-axis ticks
-    panel.grid.major = element_blank(),  # Remove major gridlines
-    panel.grid.minor = element_blank(),  # Remove minor gridlines
-    panel.background = element_blank(),
-    axis.line = element_line(color = "black")  # Keep axis lines
-  ) 
-
-ggsave("results/simpleOU_FMratio_head.png", plot = fig2c)
-
-
 # comparing theta
 
 plot_theta <- function(body_df, head_df, path) {
@@ -823,6 +535,8 @@ plot_hl <- function(body_df, head_df, color = "theta", path) {
   hl_b <- ggplot() +
     annotate("rect", xmin = 0, xmax = 48, ymin = 0, ymax = 48,
              fill = "lightyellow") +
+    annotate("rect", xmin = 0, xmax = 47.385908/2, ymin = 0, ymax = 47.385908/2,
+             fill = "#FFFF70") +
     geom_point(data = subset(body_df, body_df[[col_body]] == "grey"),
                aes(x = BF, y = BM, color = .data[[col_body]]),
                size = 2, alpha = 0.4) +
@@ -854,8 +568,10 @@ plot_hl <- function(body_df, head_df, color = "theta", path) {
     )
   
   hl_h <- ggplot() +
-    annotate("rect", xmin = 0, xmax = 48, ymin = 0, ymax = 48,
+    annotate("rect", xmin = 0, xmax = 47.385908, ymin = 0, ymax = 47.385908,
              fill = "lightyellow") +
+    annotate("rect", xmin = 0, xmax = 47.385908/2, ymin = 0, ymax = 47.385908/2,
+             fill = "#FFFF70") +
     geom_point(data = subset(head_df, head_df[[col_head]] == "grey"),
                aes(x = HF, y = HM, color = .data[[col_head]]),
                size = 2, alpha = 0.4) +
@@ -924,10 +640,10 @@ df4_h$color_theta <- factor(df4_h$color_theta,
 
 plot_hl(body_df = df4_b, head_df = df4_h, color = "theta", path = "results/Rplot/TPM_simpleOU_hl_theta.pdf")
 
-my_comparisons <- list( c("blue", "grey"), c("blue", "red"))
-ggboxplot(data = df4_b, x = "color_theta", y = "BM", color = "color_theta") +
+my_comparisons <- list( c("blue", "grey"), c("blue", "red"), c("red", "grey"))
+hl_bm <- ggviolin(data = df4_b, x = "color_theta", y = "BM", color = "color_theta", size = 1.5) +
   scale_x_discrete(labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
-  scale_y_continuous(breaks = seq(0, 150, 50), limits = c(0, 200)) +
+  scale_y_continuous(breaks = seq(0, 150, 50), limits = c(0, 210)) +
   scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
                      breaks = c("red", "blue", "grey")) +
   labs(title = "Male Body", x = expression("Sex bias in " * theta), y = expression(t[1/2] * "(Myrs)")) +
@@ -937,18 +653,18 @@ ggboxplot(data = df4_b, x = "color_theta", y = "BM", color = "color_theta") +
     # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
     # legend.title = element_text(size = 27),  # Change legend title size
     # legend.text = element_text(size = 25),  # Change legend text size
-    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
-    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
+    axis.title.x = element_blank(),  # Adjust x-axis label size
+    axis.title.y = element_blank(),  # Adjust y-axis label size
     axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
     axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
     plot.title = element_text(size = 30, hjust = 0.5)
   ) +
-  stat_compare_means(comparisons = my_comparisons, size = 7) # Add pairwise comparisons p-value
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", label = "p.signif", size = 7) # Add pairwise comparisons p-value
 
-my_comparisons <- list( c("red", "grey"), c("blue", "red"))
-ggboxplot(data = df4_b, x = "color_theta", y = "BF", color = "color_theta") +
+# my_comparisons <- list( c("red", "grey"), c("blue", "red"), c("blue", "grey"))
+hl_bf <- ggviolin(data = df4_b, x = "color_theta", y = "BF", color = "color_theta", size = 1.5) +
   scale_x_discrete(labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
-  scale_y_continuous(breaks = seq(0, 150, 50), limits = c(0, 200)) +
+  scale_y_continuous(breaks = seq(0, 150, 50), limits = c(0, 220)) +
   scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
                      breaks = c("red", "blue", "grey")) +
   labs(title = "Female Body", x = expression("Sex bias in " * theta), y = expression(t[1/2] * "(Myrs)")) +
@@ -958,55 +674,69 @@ ggboxplot(data = df4_b, x = "color_theta", y = "BF", color = "color_theta") +
     # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
     # legend.title = element_text(size = 27),  # Change legend title size
     # legend.text = element_text(size = 25),  # Change legend text size
-    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
-    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
+    axis.title.x = element_blank(),  # Adjust x-axis label size
+    axis.title.y = element_blank(),  # Adjust y-axis label size
     axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
     axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
     plot.title = element_text(size = 30, hjust = 0.5)
   ) +
-  stat_compare_means(comparisons = my_comparisons, size = 7) # Add pairwise comparisons p-value
+  stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", label = "p.signif", size = 7) # Add pairwise comparisons p-value
 
-# my_comparisons <- list( c("blue", "grey"), c("blue", "red"))
-ggboxplot(data = df4_h, x = "color_theta", y = "HM", color = "color_theta") +
-  scale_x_discrete(drop = FALSE, labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
-  scale_y_continuous(breaks = seq(0, 150, 50), limits = c(0, 200)) +
-  scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
-                     breaks = c("red", "blue", "grey"),
-                     drop = FALSE) +
-  labs(title = "Male Head", x = expression("Sex bias in " * theta), y = expression(t[1/2] * "(Myrs)")) +
-  theme(
-    axis.line = element_line(color = "black"),  # Keep axis lines
-    legend.position = "none",
-    # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
-    # legend.title = element_text(size = 27),  # Change legend title size
-    # legend.text = element_text(size = 25),  # Change legend text size
-    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
-    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
-    axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
-    axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
-    plot.title = element_text(size = 30, hjust = 0.5)
-  ) 
+combined <- ggarrange(
+  hl_bf, hl_bm,
+  # labels = c("A", "B"),
+  ncol = 2, nrow = 1,
+  common.legend = TRUE,
+  legend = "none"
+)
 
-my_comparisons <- list( c("red", "grey"))
-ggboxplot(data = df4_h, x = "color_theta", y = "HF", color = "color_theta") +
-  scale_x_discrete(drop = FALSE,labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
-  scale_y_continuous(breaks = seq(0, 150, 50), limits = c(0, 200)) +
-  scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
-                     breaks = c("red", "blue", "grey")) +
-  labs(title = "Female Head", x = expression("Sex bias in " * theta), y = expression(t[1/2] * "(Myrs)")) +
-  theme(
-    axis.line = element_line(color = "black"),  # Keep axis lines
-    legend.position = "none",
-    # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
-    # legend.title = element_text(size = 27),  # Change legend title size
-    # legend.text = element_text(size = 25),  # Change legend text size
-    axis.title.x = element_text(size = 27),  # Adjust x-axis label size
-    axis.title.y = element_text(size = 27),  # Adjust y-axis label size
-    axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
-    axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
-    plot.title = element_text(size = 30, hjust = 0.5)
-  ) +
-  stat_compare_means(comparisons = my_comparisons, size = 7) # Add pairwise comparisons p-value
+combined <- annotate_figure(combined, left = text_grob(expression(t[1/2] * "(Myrs)"), rot = 90, size = 27),
+                            bottom = text_grob(expression("Sex bias in " * theta), size = 27))
+
+ggsave("results/Rplot/dif_hl_body.pdf", combined, device = cairo_pdf, width = 25, height = 12)
+
+# my_comparisons <- list( c("red", "grey"))
+# ggviolin(data = df4_h, x = "color_theta", y = "HM", color = "color_theta") +
+#   scale_x_discrete(drop = FALSE, labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
+#   scale_y_continuous(breaks = seq(0, 150, 50), limits = c(0, 200)) +
+#   scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
+#                      breaks = c("red", "blue", "grey"),
+#                      drop = FALSE) +
+#   labs(title = "Male Head", x = expression("Sex bias in " * theta), y = expression(t[1/2] * "(Myrs)")) +
+#   theme(
+#     axis.line = element_line(color = "black"),  # Keep axis lines
+#     legend.position = "none",
+#     # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
+#     # legend.title = element_text(size = 27),  # Change legend title size
+#     # legend.text = element_text(size = 25),  # Change legend text size
+#     axis.title.x = element_text(size = 27),  # Adjust x-axis label size
+#     axis.title.y = element_text(size = 27),  # Adjust y-axis label size
+#     axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
+#     axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
+#     plot.title = element_text(size = 30, hjust = 0.5)
+#   ) +
+#   stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", label = "p.signif", size = 7)
+# 
+# # my_comparisons <- list( c("red", "grey"))
+# ggviolin(data = df4_h, x = "color_theta", y = "HF", color = "color_theta") +
+#   scale_x_discrete(drop = FALSE,labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
+#   scale_y_continuous(breaks = seq(0, 150, 50), limits = c(0, 200)) +
+#   scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
+#                      breaks = c("red", "blue", "grey")) +
+#   labs(title = "Female Head", x = expression("Sex bias in " * theta), y = expression(t[1/2] * "(Myrs)")) +
+#   theme(
+#     axis.line = element_line(color = "black"),  # Keep axis lines
+#     legend.position = "none",
+#     # legend.position.inside = c(0.8, 0.15),  # Adjust legend position inside
+#     # legend.title = element_text(size = 27),  # Change legend title size
+#     # legend.text = element_text(size = 25),  # Change legend text size
+#     axis.title.x = element_text(size = 27),  # Adjust x-axis label size
+#     axis.title.y = element_text(size = 27),  # Adjust y-axis label size
+#     axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
+#     axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
+#     plot.title = element_text(size = 30, hjust = 0.5)
+#   ) +
+#   stat_compare_means(comparisons = my_comparisons, size = 7) # Add pairwise comparisons p-value
 
 # Create the dot plot
 # 
