@@ -1,6 +1,6 @@
 # Plottting branchshift analysis
 # Author Hdu
-# Latest update 03.12.2025
+# Latest update 10.04.2026
 
 rm(list = ls())
 
@@ -123,6 +123,11 @@ theta_shift <- function(orthogroup_id, cat) {
   node <- c(6, 5, 4, 3, 2, 1, 11, 10, 9, 8)
   theta <- data.frame(cbind(node, theta))
   
+  # stationary variance
+  sigma <- theta_df[theta_df$Orth == orthogroup_id, "sigma"]
+  alpha <- theta_df[theta_df$Orth == orthogroup_id, "alpha"]
+  statvar <- sigma^2/(2*alpha)
+  
   # shift event on all branches
   shift <- t(shift_df[shift_df$Orth == orthogroup_id,2:10])
   colnames(shift) <- "shift"
@@ -130,7 +135,7 @@ theta_shift <- function(orthogroup_id, cat) {
   shift <- cbind(node, shift)
   # shift <- merge(p$data, shift, by.x = "node", by.y = "node")
   
-  return(list(theta, shift))
+  return(list(theta, statvar, shift))
 }
 
 get_the_range <- function(orth) {
@@ -177,7 +182,13 @@ plot_theta_jitter <- function(orth, cat) {
   sps <- c("Dimm", "Dsub", "Dana", "Dsuz", "Dsim", "Dmel")
   theta_data <- data.frame(cbind(theta_data, sps))
   
+  # grey stat var
+  statvar <- ts[[2]]
+  theta_data$min <- theta_data$theta - statvar
+  theta_data$max <- theta_data$theta + statvar
+  
   jitter <- ggplot(data = jitter_data, aes(x = log_expression, y = sps, color = sps)) +
+    geom_errorbarh(data = theta_data,aes(xmin = min, xmax = max, y = sps), height = 0, color = "grey80", alpha = 0.3, linewidth = 46.5, inherit.aes = FALSE) +
     geom_jitter(width = 0, size = 6, alpha = 0.7, height = 0.15, shape = 16) +
     stat_summary(
       geom = "point",
@@ -188,7 +199,8 @@ plot_theta_jitter <- function(orth, cat) {
     ) +
     geom_point(data = theta_data, aes(x = as.numeric(theta), y = sps), size = 5, shape = 2, stroke = 2.5, position = position_nudge(y = -0.1)) +
     scale_color_manual(values = c("#7E5072", "#AB5A74", "#E27E7E", "#EA9E79", "#E9B661", "#EB8126")) +
-    scale_x_continuous(limits = range) +
+    # scale_x_continuous(limits = range) +
+    coord_cartesian(xlim = range) +
     theme_minimal() +
     theme(
       panel.grid = element_blank(),
@@ -206,7 +218,7 @@ plot_theta_jitter <- function(orth, cat) {
   phylo <- read.nexus(file = "data/phylogeny/Drosophila_rooted_codon_strict_MAP.tre")
   p <- ggtree(phylo)
   
-  shift <- ts[[2]]
+  shift <- ts[[3]]
   shift <- merge(p$data, shift, by.x = "node", by.y = "node")
   
   # Make the tree plot
@@ -301,6 +313,57 @@ devtools::install_github("HaoqingDu/eulerr@layout")
 library(eulerr)
 
 
+get_region_centers <- function(fit, remove_zeros = TRUE) {
+  # Extract ellipse parameters
+  ellipses <- as.data.frame(fit$ellipses)
+  ellipses$set <- rownames(ellipses)
+  
+  # Extract disjoint region values
+  values <- fit$original.values
+  region_names <- names(values)
+  
+  # Optionally remove zero-valued regions
+  if (remove_zeros) {
+    keep <- values > 0
+    values <- values[keep]
+    region_names <- region_names[keep]
+  }
+  
+  # Function to compute approximate center of each region
+  centers <- lapply(region_names, function(region) {
+    sets <- unlist(strsplit(region, "&", fixed = TRUE))
+    subset_ellipses <- ellipses[ellipses$set %in% sets, ]
+    
+    n_sets <- nrow(subset_ellipses)
+    
+    if (n_sets == 1) {
+      # Single set: use ellipse center
+      x <- subset_ellipses$h
+      y <- subset_ellipses$k
+      
+    } else if (n_sets == 2) {
+      #
+      d = diff(subset_ellipses$h)^2 + diff(subset_ellipses$k)^2
+      x = (d - subset_ellipses$a[1]^2 + subset_ellipses$a[2]^2) / (2*d) * subset_ellipses$h[1] +
+        (d + subset_ellipses$a[1]^2 - subset_ellipses$a[2]^2) / (2*d) * subset_ellipses$h[2]
+      y = (d - subset_ellipses$a[1]^2 + subset_ellipses$a[2]^2) / (2*d) * subset_ellipses$k[1] +
+        (d + subset_ellipses$a[1]^2 - subset_ellipses$a[2]^2) / (2*d) * subset_ellipses$k[2]
+    }
+    
+    # Approximate center as the mean of ellipse centers
+    data.frame(
+      region = region,
+      x = x,
+      y = y,
+      value = values[region]
+    )
+  })
+  
+  centers_df <- do.call(rbind, centers)
+  rownames(centers_df) <- NULL
+  centers_df
+}
+
 plot_shift_euler <- function(df_female, df_male, branch, seed = 9) {
   set.seed(seed)
   
@@ -325,19 +388,50 @@ plot_shift_euler <- function(df_female, df_male, branch, seed = 9) {
 
   # Generate Euler fit
   fit <- euler(sets)
+  
+  ellipses <- fit$ellipses
+  ellipses$group <- rownames(ellipses)
+  
+  # Region counts (disjoint areas)
+  region_centers <- get_region_centers(fit)
+
+  # Define colors and alpha
+  fills <- c(
+    "Upshift_Female" = "skyblue",
+    "Downshift_Female" = "pink",
+    "Upshift_Male" = "lightgreen",
+    "Downshift_Male" = "orange"
+  )
+  alpha_val <- 0.3
+
+  # Plot with fills, alpha, and labels
+  ggplot(ellipses) +
+    geom_ellipse(aes(x0 = h, y0 = k, a = a, b = b, angle = phi, fill = group),
+                 color = "#00000030", alpha = alpha_val, linewidth = 0.5) +
+    # geom_text(aes(x = h, y = k, label = group), fontface = 2, vjust = -1) +
+    geom_ellipse(aes(x0 = h, y0 = k, a = a, b = b, angle = phi),
+                 color = "black", alpha = alpha_val, linewidth = 0.5) +
+    scale_fill_manual(values = fills) +
+    geom_text(data = region_centers, aes(x = x, y = y, label = value), size = 4, fontface = "bold") +
+    theme_minimal() +
+    theme(
+      panel.grid = element_blank(),
+      axis.text = element_blank(),
+      axis.title = element_blank(),
+      axis.line = element_blank(),
+      legend.position = "none"
+    )
 
   # Plot
-  plot(fit,
-       quantities = list(type = "counts"),
-       fills = list(fill = c("skyblue", "pink", "lightgreen", "orange"), alpha = 0.6),
-       labels = list(font = 2))
+  # plot(fit,
+  #      quantities = list(type = "counts"),
+  #      fills = list(fill = c("skyblue", "pink", "lightgreen", "orange"), alpha = 0.6),
+  #      labels = list(font = 2))
 
-  # return(fit)
+  # return(fit$ellipses)
 }
 
-
-
-plot_tree_euler_combo <- function(node_num, euler_plot) {
+plot_shift_tree <- function(node_num) {
   phylo <- read.nexus(file = "data/phylogeny/Drosophila_rooted_codon_strict_MAP.tre", )
   phylo$edge.length <- phylo$edge.length / 10
   p <- ggtree(phylo) + coord_flip() + scale_x_reverse()
@@ -347,28 +441,67 @@ plot_tree_euler_combo <- function(node_num, euler_plot) {
   tree_plot <- grouped_tree +
     aes(color = group) +
     geom_tiplab(offset = -0.2, hjust = 0.15) +
-    scale_color_manual(values = c("1" = "blue", "0" = "black")) +
+    scale_color_manual(values = c("1" = "red", "0" = "black")) +
     theme(legend.position = "none",
           plot.margin = margin(5, 30, 5, 5))
   
-  # Combine tree and Euler diagram
-  combined_plot <- plot_grid(tree_plot, euler_plot, ncol = 2, rel_widths =  c(1, 1.5))
-  return(combined_plot)
+  return(tree_plot)
 }
 
+# plot_tree_euler_combo <- function(node_num, euler_plot) {
+#   phylo <- read.nexus(file = "data/phylogeny/Drosophila_rooted_codon_strict_MAP.tre", )
+#   phylo$edge.length <- phylo$edge.length / 10
+#   p <- ggtree(phylo) + coord_flip() + scale_x_reverse()
+#   grouped_tree <- groupClade(p, .node = node_num)
+#   
+#   # Tree plot
+#   tree_plot <- grouped_tree +
+#     aes(color = group) +
+#     geom_tiplab(offset = -0.2, hjust = 0.15) +
+#     scale_color_manual(values = c("1" = "red", "0" = "black")) +
+#     theme(legend.position = "none",
+#           plot.margin = margin(5, 30, 5, 5))
+#   
+#   # Combine tree and Euler diagram
+#   combined_plot <- plot_grid(tree_plot, euler_plot, ncol = 2, rel_widths =  c(1, 1.5))
+#   return(combined_plot)
+# }
 
-rev_branch <- c(6, 5, 4, 3, 2, 10, 9, 8)
-r_branch <- c(1, 2, 3, 4, 5, 8, 9, 10)
 
-body_euler_plots <- list()
-for (i in 1:8) {
+rev_branch <- c(6, 5, 4, 3, 2, 7, 8, 9, 10)
+r_branch <- c(1, 2, 3, 4, 5, 11, 10, 9, 8)
+
+shift_euler_plots <- list()
+shift_tree_plots <- list()
+combined_plots <- list()
+
+axislim <- c(0, 0)
+
+for (i in 1:9) {
   euler_branch <- plot_shift_euler(branchshift_BF, branchshift_BM, rev_branch[i])
-  euler_plot <- plot_tree_euler_combo(r_branch[i], euler_branch)
-  body_euler_plots[[as.character(i)]] <- euler_plot
+  
+  axislim[1] <- min(xlim[1], min(euler_branch$data$h - euler_branch$data$a), 
+                    ylim[1], min(euler_branch$data$k - euler_branch$data$a))
+  axislim[2] <- max(xlim[2], max(euler_branch$data$h + euler_branch$data$a),
+                 ylim[2], max(euler_branch$data$k + euler_branch$data$a))
+  
+  shift_euler_plots[[as.character(i)]] <- euler_branch
+  
+  tree_branch <- plot_shift_tree(r_branch[i])
+  shift_tree_plots[[as.character(i)]] <- tree_branch
+}
+
+for (i in 1:9) {
+  shift_euler_plots[[as.character(i)]] <- shift_euler_plots[[as.character(i)]] + 
+    coord_equal(xlim = axislim, ylim = axislim)
+  
+  combined_plots[[as.character(i)]] <- plot_grid(
+    shift_tree_plots[[as.character(i)]], shift_euler_plots[[as.character(i)]], 
+    ncol = 2, rel_widths = c(1, 3), align = "h")
 }
 
 body_euler <- annotate_figure(
-  ggarrange(plotlist = body_euler_plots, ncol = 3, nrow = 3, widths = c(1.5, 1.5)),
+  ggarrange(plotlist = combined_plots, ncol = 3, nrow = 3, widths = c(1.5, 1.5)),
   bottom = text_grob("Body", face = "bold", size = 16)
 )
 
