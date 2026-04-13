@@ -1,6 +1,6 @@
 # Plottting branchshift analysis
 # Author Hdu
-# Latest update 10.04.2026
+# Latest update 13.04.2026
 
 rm(list = ls())
 
@@ -12,7 +12,8 @@ setwd("/home/hdu/Documents/Drosophila/")
 ### Load packages ----
 library(ggplot2)
 library(ggpubr)
-library(ggplotify)
+# library(ggplotify)
+library(ggforce)
 library(ggnewscale)
 library(cowplot)
 library(patchwork)
@@ -411,15 +412,24 @@ plot_shift_euler <- function(df_female, df_male, branch, seed = 9) {
     # geom_text(aes(x = h, y = k, label = group), fontface = 2, vjust = -1) +
     geom_ellipse(aes(x0 = h, y0 = k, a = a, b = b, angle = phi),
                  color = "black", alpha = alpha_val, linewidth = 0.5) +
-    scale_fill_manual(values = fills) +
-    geom_text(data = region_centers, aes(x = x, y = y, label = value), size = 4, fontface = "bold") +
+    scale_fill_manual(name = "Shift Category",
+                      values = fills,
+                      labels = c(
+                        "Upshift_Female" = "Female Up",
+                        "Downshift_Female" = "Female Down",
+                        "Upshift_Male" = "Male Up",
+                        "Downshift_Male" = "Male Down"
+                      )) +
+    geom_text(data = region_centers, aes(x = x, y = y, label = value), size = 6, fontface = "bold") +
     theme_minimal() +
     theme(
       panel.grid = element_blank(),
       axis.text = element_blank(),
       axis.title = element_blank(),
       axis.line = element_blank(),
-      legend.position = "none"
+      legend.position = "none",
+      legend.title = element_text(size = 24),
+      legend.text = element_text(size = 24)
     )
 
   # Plot
@@ -433,17 +443,19 @@ plot_shift_euler <- function(df_female, df_male, branch, seed = 9) {
 
 plot_shift_tree <- function(node_num) {
   phylo <- read.nexus(file = "data/phylogeny/Drosophila_rooted_codon_strict_MAP.tre", )
-  phylo$edge.length <- phylo$edge.length / 10
-  p <- ggtree(phylo) + coord_flip() + scale_x_reverse()
+  phylo$edge.length <- phylo$edge.length
+  p <- ggtree(phylo) #+ coord_flip() + scale_x_reverse()
   grouped_tree <- groupClade(p, .node = node_num)
   
   # Tree plot
   tree_plot <- grouped_tree +
-    aes(color = group) +
-    geom_tiplab(offset = -0.2, hjust = 0.15) +
+    geom_tree(aes(color = group), size = 1) +
+    geom_tiplab(aes(color = group), size = 6, offset = -0.1, hjust = 0) +
     scale_color_manual(values = c("1" = "red", "0" = "black")) +
-    theme(legend.position = "none",
-          plot.margin = margin(5, 30, 5, 5))
+    coord_cartesian(clip="off") +
+    guides(color = "none") +
+    theme( #legend.position = "none",
+          plot.margin = margin(5, 5, 5, 5))
   
   return(tree_plot)
 }
@@ -468,58 +480,81 @@ plot_shift_tree <- function(node_num) {
 # }
 
 
-rev_branch <- c(6, 5, 4, 3, 2, 7, 8, 9, 10)
-r_branch <- c(1, 2, 3, 4, 5, 11, 10, 9, 8)
+rev_branch <- c(5, 6, 4, 3, 2, 7, 8, 9, 10)
+r_branch <- c(2, 1, 3, 4, 5, 11, 10, 9, 8)
 
-shift_euler_plots <- list()
-shift_tree_plots <- list()
-combined_plots <- list()
+shift_euler_body <- list()
+shift_tree_body <- list()
+combined_body <- list()
 
 axislim <- c(0, 0)
 
 for (i in 1:9) {
   euler_branch <- plot_shift_euler(branchshift_BF, branchshift_BM, rev_branch[i])
   
-  axislim[1] <- min(xlim[1], min(euler_branch$data$h - euler_branch$data$a), 
-                    ylim[1], min(euler_branch$data$k - euler_branch$data$a))
-  axislim[2] <- max(xlim[2], max(euler_branch$data$h + euler_branch$data$a),
-                 ylim[2], max(euler_branch$data$k + euler_branch$data$a))
+  axislim[1] <- min(axislim[1], min(euler_branch$data$h - euler_branch$data$a), 
+                    min(euler_branch$data$k - euler_branch$data$a))
+  axislim[2] <- max(axislim[2], max(euler_branch$data$h + euler_branch$data$a),
+                    max(euler_branch$data$k + euler_branch$data$a))
   
-  shift_euler_plots[[as.character(i)]] <- euler_branch
+  shift_euler_body[[as.character(i)]] <- euler_branch
   
   tree_branch <- plot_shift_tree(r_branch[i])
-  shift_tree_plots[[as.character(i)]] <- tree_branch
+  shift_tree_body[[as.character(i)]] <- tree_branch
 }
 
 for (i in 1:9) {
-  shift_euler_plots[[as.character(i)]] <- shift_euler_plots[[as.character(i)]] + 
-    coord_equal(xlim = axislim, ylim = axislim)
-  
-  combined_plots[[as.character(i)]] <- plot_grid(
-    shift_tree_plots[[as.character(i)]], shift_euler_plots[[as.character(i)]], 
-    ncol = 2, rel_widths = c(1, 3), align = "h")
+  combined_body[[length(combined_body) + 1]] <- shift_tree_body[[as.character(i)]]
+  combined_body[[length(combined_body) + 1]] <- shift_euler_body[[as.character(i)]] + 
+    coord_equal() +
+    scale_x_continuous(limits = axislim, expand = expansion(add = 0.2)) +
+    scale_y_continuous(limits = axislim, expand = expansion(add = 0.2))
 }
 
 body_euler <- annotate_figure(
-  ggarrange(plotlist = combined_plots, ncol = 3, nrow = 3, widths = c(1.5, 1.5)),
-  bottom = text_grob("Body", face = "bold", size = 16)
+  ggarrange(plotlist = combined_body, ncol = 6, nrow = 3, widths = rep(c(1, 4), 9),
+            common.legend = TRUE, legend = "bottom"),
+  bottom = text_grob("Body", face = "bold", size = 28)
 )
 
-ggsave("./results/Rplot/body_euler_OUbs2.pdf", body_euler, width = 27, height = 20, bg = "white")
+ggsave("./results/Rplot/body_euler_OUbs2_1304.pdf", body_euler, width = 28, height = 20, bg = "white")
 
-head_euler_plots <- list()
-for (i in 1:8) {
+# head
+shift_euler_head <- list()
+shift_tree_head <- list()
+combined_head <- list()
+
+axislim <- c(0, 0)
+
+for (i in 1:9) {
   euler_branch <- plot_shift_euler(branchshift_HF, branchshift_HM, rev_branch[i])
-  euler_plot <- plot_tree_euler_combo(r_branch[i], euler_branch)
-  head_euler_plots[[as.character(i)]] <- euler_plot
+  
+  axislim[1] <- min(axislim[1], min(euler_branch$data$h - euler_branch$data$a), 
+                    min(euler_branch$data$k - euler_branch$data$a))
+  axislim[2] <- max(axislim[2], max(euler_branch$data$h + euler_branch$data$a),
+                    max(euler_branch$data$k + euler_branch$data$a))
+  
+  shift_euler_head[[as.character(i)]] <- euler_branch
+  
+  tree_branch <- plot_shift_tree(r_branch[i])
+  shift_tree_head[[as.character(i)]] <- tree_branch
+}
+
+for (i in 1:9) {
+  combined_head[[length(combined_head) + 1]] <- shift_tree_head[[as.character(i)]]
+  combined_head[[length(combined_head) + 1]] <- shift_euler_head[[as.character(i)]] + 
+    coord_equal() +
+    scale_x_continuous(limits = axislim, expand = expansion(add = 0.2)) +
+    scale_y_continuous(limits = axislim, expand = expansion(add = 0.2))
 }
 
 head_euler <- annotate_figure(
-  ggarrange(plotlist = head_euler_plots, ncol = 3, nrow = 3, widths = c(1.5, 1.5)),
-  bottom = text_grob("Head", face = "bold", size = 16)
+  ggarrange(plotlist = combined_head, ncol = 6, nrow = 3, widths = rep(c(1, 4), 9),
+            common.legend = TRUE, legend = "bottom"),
+  bottom = text_grob("Head", face = "bold", size = 28)
 )
 
-ggsave("./results/Rplot/head_euler_OUbs2.pdf", head_euler, width = 27, height = 20, bg = "white")
+ggsave("./results/Rplot/head_euler_OUbs2_1304.pdf", head_euler, width = 28, height = 20, bg = "white")
 
 
 ### Quadrant plot ----
