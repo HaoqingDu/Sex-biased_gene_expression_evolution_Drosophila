@@ -1,6 +1,6 @@
 # Plottting branchshift analysis
 # Author Hdu
-# Latest update 13.04.2026
+# Latest update 14.04.2026
 
 rm(list = ls())
 
@@ -365,7 +365,13 @@ get_region_centers <- function(fit, remove_zeros = TRUE) {
   centers_df
 }
 
-plot_shift_euler <- function(df_female, df_male, branch, seed = 9) {
+plot_shift_euler <- function(df_female, df_male, branch, seed = 9,
+                             fills = c(
+                               "Upshift_Female" = "skyblue",
+                               "Downshift_Female" = "pink",
+                               "Upshift_Male" = "lightgreen",
+                               "Downshift_Male" = "orange"
+                             )) {
   set.seed(seed)
   
   # Extract sets based on shift 
@@ -397,12 +403,12 @@ plot_shift_euler <- function(df_female, df_male, branch, seed = 9) {
   region_centers <- get_region_centers(fit)
 
   # Define colors and alpha
-  fills <- c(
-    "Upshift_Female" = "skyblue",
-    "Downshift_Female" = "pink",
-    "Upshift_Male" = "lightgreen",
-    "Downshift_Male" = "orange"
-  )
+  # fills <- c(
+  #   "Upshift_Female" = "skyblue",
+  #   "Downshift_Female" = "pink",
+  #   "Upshift_Male" = "lightgreen",
+  #   "Downshift_Male" = "orange"
+  # )
   alpha_val <- 0.3
 
   # Plot with fills, alpha, and labels
@@ -455,7 +461,7 @@ plot_shift_tree <- function(node_num) {
     coord_cartesian(clip="off") +
     guides(color = "none") +
     theme( #legend.position = "none",
-          plot.margin = margin(5, 5, 5, 5))
+          plot.margin = margin(5, 30, 5, 5))
   
   return(tree_plot)
 }
@@ -483,6 +489,79 @@ plot_shift_tree <- function(node_num) {
 rev_branch <- c(5, 6, 4, 3, 2, 7, 8, 9, 10)
 r_branch <- c(2, 1, 3, 4, 5, 11, 10, 9, 8)
 
+shift_euler_body <- list()
+shift_tree_body <- list()
+
+shift_euler_head <- list()
+shift_tree_head <- list()
+
+combined <- list()
+
+axislim_body <- c(0, 0)
+axislim_head <- c(0, 0)
+
+# fills_body <- c(
+#   "Upshift_Female" = "#4C72B0",   # Blue
+#   "Downshift_Female" = "#8172B2", # Lavender
+#   "Upshift_Male" = "#55A868",     # Teal/Green
+#   "Downshift_Male" = "#64B5CD"    # Cyan
+# )
+# 
+# fills_head <- c(
+#   "Upshift_Female" = "#DD8452",   # Orange
+#   "Downshift_Female" = "#C44E52", # Red
+#   "Upshift_Male" = "#EFC94C",     # Gold
+#   "Downshift_Male" = "#FF9DA7"    # Coral
+# )
+
+for (i in 1:9) {
+  euler_body <- plot_shift_euler(branchshift_BF, branchshift_BM, rev_branch[i])
+  
+  axislim_body[1] <- min(axislim_body[1], min(euler_body$data$h - euler_body$data$a), 
+                    min(euler_body$data$k - euler_body$data$a))
+  axislim_body[2] <- max(axislim_body[2], max(euler_body$data$h + euler_body$data$a),
+                    max(euler_body$data$k + euler_body$data$a))
+  
+  shift_euler_body[[as.character(i)]] <- euler_body
+  
+  euler_head <- plot_shift_euler(branchshift_HF, branchshift_HM, rev_branch[i])
+  
+  axislim_head[1] <- min(axislim_head[1], min(euler_head$data$h - euler_head$data$a), 
+                         min(euler_head$data$k - euler_head$data$a))
+  axislim_head[2] <- max(axislim_head[2], max(euler_head$data$h + euler_head$data$a),
+                         max(euler_head$data$k + euler_head$data$a))
+  
+  shift_euler_head[[as.character(i)]] <- euler_head
+  
+  tree_branch <- plot_shift_tree(r_branch[i])
+  shift_tree_body[[as.character(i)]] <- tree_branch
+  
+}
+
+if (diff(axislim_body) > diff(axislim_head)) {
+  axislim_head <- ( diff(axislim_body) / diff(axislim_head) ) * axislim_head 
+} else {
+  axislim_body <- ( diff(axislim_head) / diff(axislim_body) ) * axislim_body
+}
+
+for (i in 1:9) {
+  combined[[length(combined) + 1]] <- shift_tree_body[[as.character(i)]]
+  combined[[length(combined) + 1]] <- shift_euler_body[[as.character(i)]] + 
+    coord_equal() +
+    scale_x_continuous(limits = axislim, expand = expansion(add = 0.2)) +
+    scale_y_continuous(limits = axislim, expand = expansion(add = 0.2)) 
+  combined[[length(combined) + 1]] <- shift_euler_head[[as.character(i)]] + 
+    coord_equal() +
+    scale_x_continuous(limits = axislim, expand = expansion(add = 0.2)) +
+    scale_y_continuous(limits = axislim, expand = expansion(add = 0.2))
+}
+
+euler <- ggarrange(plotlist = combined, ncol = 6, nrow = 5, widths = rep(c(1, 4, 4), 9),
+                   common.legend = TRUE, legend = "right")
+
+ggsave("./results/Rplot/euler_OUbs2_1404.pdf", euler, width = 25, height = 25, bg = "white")
+
+# body
 shift_euler_body <- list()
 shift_tree_body <- list()
 combined_body <- list()
