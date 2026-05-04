@@ -1,6 +1,6 @@
 # Plottting RevBayes output for Drosophila transcriptomics data
 # Author Hdu
-# Latest update 27.03.2026
+# Latest update 04.05.2026
 # Here we focus on the output from simple OU model with multi-samples
 
 
@@ -233,17 +233,23 @@ plot_theta <- function(body_df, head_df, path) {
   theta_b <- ggplot() +
     geom_point(data = subset(body_df, body_df$color == "grey"),
                aes(x = BF, y = BM, color = color),
-               size = 2, alpha = 0.4) +
-    geom_point(data = subset(body_df, body_df$color != "grey"),
+               size = 2.5, alpha = 0.4) +
+    # geom_point(data = subset(body_df, (body_df$color == "#FFB09C" | body_df$color == "lightblue")),
+    #            aes(x = BF, y = BM, color = color),
+    #            size = 2.5, alpha = 0.4) +
+    geom_point(data = subset(body_df, (body_df$color == "red" | body_df$color == "blue")),
                aes(x = BF, y = BM, color = color),
-               size = 2, alpha = 0.6) +
+               size = 2.5, alpha = 0.6) +
     geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
-    labs(title = "body", color = "Sex bias") +
+    labs(title = "Body", color = "Sex bias") +
     scale_x_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
     scale_y_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
     scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
                        breaks = c("red", "blue", "grey"),
                        labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
+    # scale_color_manual(values = c("red" = "red", "#FFB09C" = "#FFB09C", "blue" = "blue", "lightblue" = "lightblue", "grey" = "grey"),
+    #                    breaks = c("red", "#FFB09C", "blue", "lightblue", "grey"),
+    #                    labels = c("red" = "\u2640 (BF>100)", "#FFB09C" = "\u2640 (BF>10)", "blue" = "\u2642 (BF>100)", "lightblue" = "\u2642 (BF>10)", "grey" = "ns")) +
     guides(color = guide_legend(override.aes = list(size = 6))) +
     theme(
       panel.grid.major = element_blank(),  # Remove major gridlines
@@ -264,17 +270,23 @@ plot_theta <- function(body_df, head_df, path) {
   theta_h <- ggplot() +
     geom_point(data = subset(head_df, head_df$color == "grey"),
                aes(x = HF, y = HM, color = color),
-               size = 2, alpha = 0.4) +
-    geom_point(data = subset(head_df, head_df$color != "grey"),
+               size = 2.5, alpha = 0.4) +
+    # geom_point(data = subset(head_df, (head_df$color == "#FFB09C" | head_df$color == "lightblue")),
+    #            aes(x = HF, y = HM, color = color),
+    #            size = 2.5, alpha = 0.4) +
+    geom_point(data = subset(head_df, (head_df$color == "red" | head_df$color == "blue")),
                aes(x = HF, y = HM, color = color),
-               size = 2, alpha = 0.6) +
+               size = 2.5, alpha = 0.6) +
     geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
-    labs(title = "head", color = "Sex bias") +
+    labs(title = "Head", color = "Sex bias") +
     scale_x_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
     scale_y_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
     scale_color_manual(values = c("red" = "red", "blue" = "blue", "grey" = "grey"),
                        breaks = c("red", "blue", "grey"),
                        labels = c("red" = "\u2640", "blue" = "\u2642", "grey" = "ns")) +
+    # scale_color_manual(values = c("red" = "red", "#FFB09C" = "#FFB09C", "blue" = "blue", "lightblue" = "lightblue", "grey" = "grey"),
+    #                    breaks = c("red", "#FFB09C", "blue", "lightblue", "grey"),
+    #                    labels = c("red" = "\u2640 (BF>100)", "#FFB09C" = "\u2640 (BF>10)", "blue" = "\u2642 (BF>100)", "lightblue" = "\u2642 (BF>10)", "grey" = "ns")) +
     guides(color = guide_legend(override.aes = list(size = 6))) +
     theme(
       panel.grid.major = element_blank(),  # Remove major gridlines
@@ -311,8 +323,12 @@ df2_b <- na.omit(data.frame(mat_theta[, c(1,2,3,6)]))
 df2_b$BF <- as.numeric(df2_b$BF)
 df2_b$BM <- as.numeric(df2_b$BM)
 df2_b$bf_body <- as.numeric(df2_b$bf_body)
-df2_b$color <- ifelse(log10(df2_b$bf_body) > 2 | log10(df2_b$bf_body) == Inf, "red",
-                      ifelse(log10(df2_b$bf_body) < -2 | log10(df2_b$bf_body) == -Inf, "blue", "grey"))
+df2_b$color <- ifelse(log10(df2_b$bf_body) > log10(100) | log10(df2_b$bf_body) == Inf, "red",
+                      ifelse(log10(df2_b$bf_body) < -log10(100) | log10(df2_b$bf_body) == -Inf, "blue", "grey"))
+# df2_b$color <- ifelse(log10(df2_b$bf_body) > log10(100) | log10(df2_b$bf_body) == Inf, "red",
+#                       ifelse(log10(df2_b$bf_body) < -log10(100) | log10(df2_b$bf_body) == -Inf, "blue",
+#                              ifelse(log10(df2_b$bf_body) > log10(10), "#FFB09C",
+#                                     ifelse(log10(df2_b$bf_body) < -log10(10), "lightblue", "grey"))))
 
 # HF & HM
 df2_h <- na.omit(data.frame(mat_theta[, c(1,4,5,7)]))
@@ -321,8 +337,12 @@ df2_h$HM <- as.numeric(df2_h$HM)
 df2_h$bf_head <- as.numeric(df2_h$bf_head)
 df2_h$color <- ifelse(log10(df2_h$bf_head) >= 2 | log10(df2_h$bf_head) == Inf, "red",
                       ifelse(log10(df2_h$bf_head) <= -2 | log10(df2_h$bf_head) == -Inf, "blue", "grey"))
+# df2_h$color <- ifelse(log10(df2_h$bf_head) > log10(100) | log10(df2_h$bf_head) == Inf, "red",
+#                       ifelse(log10(df2_h$bf_head) < -log10(100) | log10(df2_h$bf_head) == -Inf, "blue",
+#                              ifelse(log10(df2_h$bf_head) > log10(10), "#FFB09C",
+#                                     ifelse(log10(df2_h$bf_head) < -log10(10), "lightblue", "grey"))))
 
-plot_theta(body_df = df2_b, head_df = df2_h, path = "results/Rplot/TPM_simpleOU_theta_combined.pdf")
+plot_theta(body_df = df2_b, head_df = df2_h, path = "results/Rplot/TPM_simpleOU_theta_combined_0405.pdf")
 
 # df2$FM <- df2$BF / df2$BM # theta could be minus, so don't use ratios
 
@@ -612,6 +632,8 @@ plot_hl <- function(body_df, head_df, color = "theta", path) {
 
   combined <- annotate_figure(combined, left = text_grob(expression("Estimated " * t[1/2] * " in \u2642 (Myrs)"), rot = 90, size = 27),
                               bottom = text_grob(expression("Estimated " * t[1/2] * " in \u2640 (Myrs)"), size = 27))
+  
+  # return(combined)
 
   ggsave(filename = path, plot = combined, device = cairo_pdf, width = 25, height = 12)  # require package Cairo
 }
@@ -638,7 +660,7 @@ df4_h$color_theta <- df2_h$color
 df4_h$color_theta <- factor(df4_h$color_theta,
                             levels = c("red", "blue", "grey"))
 
-plot_hl(body_df = df4_b, head_df = df4_h, color = "theta", path = "results/Rplot/TPM_simpleOU_hl_theta.pdf")
+hl <- plot_hl(body_df = df4_b, head_df = df4_h, color = "theta", path = "results/Rplot/TPM_simpleOU_hl_theta.pdf")
 
 my_comparisons <- list( c("blue", "grey"), c("blue", "red"), c("red", "grey"))
 hl_bm <- ggviolin(data = df4_b, x = "color_theta", y = "BM", color = "color_theta", size = 1.5) +
@@ -657,6 +679,8 @@ hl_bm <- ggviolin(data = df4_b, x = "color_theta", y = "BM", color = "color_thet
     axis.title.y = element_blank(),  # Adjust y-axis label size
     axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
     axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
+    legend.title = element_text(size = 27),  # Change legend title size
+    legend.text = element_text(size = 25),  # Change legend text size
     plot.title = element_text(size = 30, hjust = 0.5)
   ) +
   stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", label = "p.signif", size = 7) # Add pairwise comparisons p-value
@@ -678,11 +702,13 @@ hl_bf <- ggviolin(data = df4_b, x = "color_theta", y = "BF", color = "color_thet
     axis.title.y = element_blank(),  # Adjust y-axis label size
     axis.text.x = element_text(size = 27),   # Adjust x-axis tick size
     axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
+    legend.title = element_text(size = 27),  # Change legend title size
+    legend.text = element_text(size = 25),  # Change legend text size
     plot.title = element_text(size = 30, hjust = 0.5)
   ) +
   stat_compare_means(comparisons = my_comparisons, method = "wilcox.test", label = "p.signif", size = 7) # Add pairwise comparisons p-value
 
-combined <- ggarrange(
+combined_comparison <- ggarrange(
   hl_bf, hl_bm,
   # labels = c("A", "B"),
   ncol = 2, nrow = 1,
@@ -690,10 +716,12 @@ combined <- ggarrange(
   legend = "none"
 )
 
-combined <- annotate_figure(combined, left = text_grob(expression(t[1/2] * "(Myrs)"), rot = 90, size = 27),
+combined_comparison <- annotate_figure(combined_comparison, left = text_grob(expression(t[1/2] * "(Myrs)"), rot = 90, size = 27),
                             bottom = text_grob(expression("Sex bias in " * theta), size = 27))
 
-ggsave("results/Rplot/dif_hl_body.pdf", combined, device = cairo_pdf, width = 25, height = 12)
+ggsave("results/Rplot/dif_hl_body.pdf", combined_comparison, device = cairo_pdf, width = 25, height = 12)
+
+# ggarrange(hl, combined_comparison, ncol = 1, nrow = 2, common.legend = TRUE, legend = "right")
 
 # my_comparisons <- list( c("red", "grey"))
 # ggviolin(data = df4_h, x = "color_theta", y = "HM", color = "color_theta") +
