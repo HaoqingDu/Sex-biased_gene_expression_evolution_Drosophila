@@ -1,6 +1,6 @@
 # Plottting RevBayes output for Drosophila transcriptomics data
 # Author Hdu
-# Latest update 04.05.2026
+# Latest update 05.05.2026
 # Here we focus on the output from simple OU model with multi-samples
 
 
@@ -329,6 +329,8 @@ df2_b$color <- ifelse(log10(df2_b$bf_body) > log10(100) | log10(df2_b$bf_body) =
 #                       ifelse(log10(df2_b$bf_body) < -log10(100) | log10(df2_b$bf_body) == -Inf, "blue",
 #                              ifelse(log10(df2_b$bf_body) > log10(10), "#FFB09C",
 #                                     ifelse(log10(df2_b$bf_body) < -log10(10), "lightblue", "grey"))))
+# write.table(df2_b[df2_b$color == "red",1], file = "results/R/conserved_FB_body.csv", row.names = F, col.names = F)
+# write.table(df2_b[df2_b$color == "blue",1], file = "results/R/conserved_MB_body.csv", row.names = F, col.names = F)
 
 # HF & HM
 df2_h <- na.omit(data.frame(mat_theta[, c(1,4,5,7)]))
@@ -341,6 +343,8 @@ df2_h$color <- ifelse(log10(df2_h$bf_head) >= 2 | log10(df2_h$bf_head) == Inf, "
 #                       ifelse(log10(df2_h$bf_head) < -log10(100) | log10(df2_h$bf_head) == -Inf, "blue",
 #                              ifelse(log10(df2_h$bf_head) > log10(10), "#FFB09C",
 #                                     ifelse(log10(df2_h$bf_head) < -log10(10), "lightblue", "grey"))))
+# write.table(df2_h[df2_h$color == "red",1], file = "results/R/conserved_FB_head.csv", row.names = F, col.names = F)
+# write.table(df2_h[df2_h$color == "blue",1], file = "results/R/conserved_MB_head.csv", row.names = F, col.names = F)
 
 plot_theta(body_df = df2_b, head_df = df2_h, path = "results/Rplot/TPM_simpleOU_theta_combined_0405.pdf")
 
