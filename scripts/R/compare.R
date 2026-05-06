@@ -1,6 +1,6 @@
 # Comparing with Glaser-Schmitt2026
 # Author Hdu
-# Latest update 05.05.2026
+# Latest update 06.05.2026
 
 rm(list = ls())
 
@@ -55,7 +55,10 @@ compare_OU_gs <- function(OU_df, gs_df, output) {
   OU <- setdiff(OU_df, gs_df)
   gs <- setdiff(gs_df, OU_df)
 
-  cat("Shared", length(shared), file = output, sep = ",")
+  cat("Category", "#genes", "gene_list", file = output, sep = ",")
+  cat("\n", file = output, sep = "", append = TRUE)
+  
+  cat("Shared", length(shared), file = output, sep = ",", append = TRUE)
   cat(",", paste(shared, collapse = ","), "\n", file = output, sep = "", append = TRUE)
 
   cat("OU_only", length(OU), file = output, sep = ",", append = TRUE)
@@ -67,3 +70,78 @@ compare_OU_gs <- function(OU_df, gs_df, output) {
 }
 
 compare_OU_gs(OU_h_FB, sbge_gs_h$fb, "results/R/comparison_head_FB.csv")
+compare_OU_gs(OU_b_FB, sbge_gs_b$fb, "results/R/comparison_body_FB.csv")
+compare_OU_gs(OU_b_MB, sbge_gs_b$mb, "results/R/comparison_body_MB.csv")
+
+### All gene list
+all_genes_body <- unique(c(sbge_gs_b$fb, sbge_gs_b$mb,
+                     OU_b_FB, OU_b_MB))
+all_genes_head <- unique(c(sbge_gs_h$fb, sbge_gs_h$mb,
+                           OU_h_FB))
+
+OU_body <- c()
+gs_body <- c()
+for (i  in all_genes_body) {
+  if (i %in% OU_b_FB) {
+    OU_body <- c(OU_body, "FB")
+  } else if (i %in% OU_b_MB) {
+    OU_body <- c(OU_body, "MB")
+  } else {
+    OU_body <- c(OU_body, "UB")
+  }
+  
+  if (i %in% sbge_gs_b$fb) {
+    gs_body <- c(gs_body, "FB")
+  } else if (i %in% sbge_gs_b$mb) {
+    gs_body <- c(gs_body, "MB")
+  } else {
+    gs_body <- c(gs_body, "UB")
+  }
+}
+gene_list_body <- data.frame(Genes = all_genes_body,
+                             OU = OU_body,
+                             gs = gs_body)
+gene_list_body$priority <- with(gene_list_body,
+                                ifelse(OU == "FB" & gs == "FB", 1,
+                                       ifelse(gs == "FB", 2,
+                                              ifelse(OU == "FB", 3, 
+                                                     ifelse(OU == "MB" & gs == "MB", 4,
+                                                            ifelse(gs == "MB", 5,
+                                                                   ifelse(OU == "MB", 6, 7))))))
+)
+
+gene_list_body <- gene_list_body[order(gene_list_body$priority), ]
+write.csv(gene_list_body[,1:3], "results/R/gene_list_body.csv", row.names = FALSE)
+
+
+OU_head <- c()
+gs_head <- c()
+for (i  in all_genes_head) {
+  if (i %in% OU_h_FB) {
+    OU_head <- c(OU_head, "FB")
+  } else {
+    OU_head <- c(OU_head, "UB")
+  }
+  
+  if (i %in% sbge_gs_h$fb) {
+    gs_head <- c(gs_head, "FB")
+  } else if (i %in% sbge_gs_h$mb) {
+    gs_head <- c(gs_head, "MB")
+  } else {
+    gs_head <- c(gs_head, "UB")
+  }
+}
+gene_list_head <- data.frame(Genes = all_genes_head,
+                             OU = OU_head,
+                             gs = gs_head)
+gene_list_head$priority <- with(gene_list_head,
+                                ifelse(OU == "FB" & gs == "FB", 1,
+                                       ifelse(gs == "FB", 2,
+                                              ifelse(OU == "FB", 3, 
+                                                     ifelse(OU == "MB" & gs == "MB", 4,
+                                                            ifelse(gs == "MB", 5,
+                                                                   ifelse(OU == "MB", 6, 7))))))
+)
+
+gene_list_head <- gene_list_head[order(gene_list_head$priority), ]
+write.csv(gene_list_head[,1:3], "results/R/gene_list_head.csv", row.names = FALSE)
