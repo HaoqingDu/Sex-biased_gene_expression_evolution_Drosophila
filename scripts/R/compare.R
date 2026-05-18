@@ -1,6 +1,6 @@
 # Comparing with Glaser-Schmitt2026
 # Author Hdu
-# Latest update 06.05.2026
+# Latest update 18.05.2026
 
 rm(list = ls())
 
@@ -45,6 +45,7 @@ gene_table <- exp_data[, c(6,11)] # 6: FBgn, 11: OMAgroup
 
 # Translation
 OU_h_FB <- gene_table$FBgn[match(OU_h_FB[[1]], gene_table$OMA_group)]
+# OU_h_MB <- gene_table$FBgn[match(OU_h_MB[[1]], gene_table$OMA_group)]
 OU_b_FB <- gene_table$FBgn[match(OU_b_FB[[1]], gene_table$OMA_group)]
 OU_b_MB <- gene_table$FBgn[match(OU_b_MB[[1]], gene_table$OMA_group)]
 
@@ -100,13 +101,13 @@ for (i  in all_genes_body) {
 }
 gene_list_body <- data.frame(Genes = all_genes_body,
                              OU = OU_body,
-                             gs = gs_body)
+                             DEseq2 = gs_body)
 gene_list_body$priority <- with(gene_list_body,
-                                ifelse(OU == "FB" & gs == "FB", 1,
-                                       ifelse(gs == "FB", 2,
+                                ifelse(OU == "FB" & DEseq2 == "FB", 1,
+                                       ifelse(DEseq2 == "FB", 2,
                                               ifelse(OU == "FB", 3, 
-                                                     ifelse(OU == "MB" & gs == "MB", 4,
-                                                            ifelse(gs == "MB", 5,
+                                                     ifelse(OU == "MB" & DEseq2 == "MB", 4,
+                                                            ifelse(DEseq2 == "MB", 5,
                                                                    ifelse(OU == "MB", 6, 7))))))
 )
 
@@ -133,15 +134,51 @@ for (i  in all_genes_head) {
 }
 gene_list_head <- data.frame(Genes = all_genes_head,
                              OU = OU_head,
-                             gs = gs_head)
+                             DEseq2 = gs_head)
 gene_list_head$priority <- with(gene_list_head,
-                                ifelse(OU == "FB" & gs == "FB", 1,
-                                       ifelse(gs == "FB", 2,
+                                ifelse(OU == "FB" & DEseq2 == "FB", 1,
+                                       ifelse(DEseq2 == "FB", 2,
                                               ifelse(OU == "FB", 3, 
-                                                     ifelse(OU == "MB" & gs == "MB", 4,
-                                                            ifelse(gs == "MB", 5,
+                                                     ifelse(OU == "MB" & DEseq2 == "MB", 4,
+                                                            ifelse(DEseq2 == "MB", 5,
                                                                    ifelse(OU == "MB", 6, 7))))))
 )
 
 gene_list_head <- gene_list_head[order(gene_list_head$priority), ]
 write.csv(gene_list_head[,1:3], "results/R/gene_list_head.csv", row.names = FALSE)
+
+### Sex-biased optima vs. Sex-biased expression
+opt_body <- read.csv("results/R/body_SB.csv")
+opt_head <- read.csv("results/R/head_SB.csv")
+
+
+# Translate
+if (!exists("gene_table")) {
+  exp_data <- read.csv2(file = "./data/Drosophila Heads and Bodies Expression/HeadsBodies_1to1_TPM.csv",
+                        sep = ",")
+  gene_table <- exp_data[, c(6,11)] # 6: FBgn, 11: OMAgroup
+  
+}
+
+opt_body$FBgn <- gene_table$FBgn[match(opt_body$Orth, gene_table$OMA_group)]
+opt_head$FBgn <- gene_table$FBgn[match(opt_head$Orth, gene_table$OMA_group)]
+
+opt_body <- opt_body[, c(12, 7:2)]  # only keep tip branches
+colnames(opt_body)[2:7] <- c("mel_B", "sim_B", "suz_B", "ana_B", "sub_B", "imm_B")
+opt_body[2:7][opt_body[2:7] == "UB"] = 1
+opt_body[2:7][opt_body[2:7] == "FB"] = 2
+opt_body[2:7][opt_body[2:7] == "MB"] = 3
+
+merged_body <- merge(
+  opt_body,
+  sbge_gs_b,
+  by = "FBgn",
+  suffixes = c("_opt", "_sbge")
+)
+
+merged_body$match_count <- sapply(1:nrow(merged_body), function(i) {
+  sum(
+    merged_body[i, 2:7] == merged_body[i, 8:13]
+  )
+})
+
