@@ -1,6 +1,6 @@
 # Comparing with Glaser-Schmitt2026
 # Author Hdu
-# Latest update 18.05.2026
+# Latest update 21.05.2026
 
 rm(list = ls())
 
@@ -182,3 +182,21 @@ merged_body$match_count <- sapply(1:nrow(merged_body), function(i) {
   )
 })
 
+opt_head <- opt_head[, c(12, 7:2)]  # only keep tip branches
+colnames(opt_head)[2:7] <- c("mel_B", "sim_B", "suz_B", "ana_B", "sub_B", "imm_B")
+opt_head[2:7][opt_head[2:7] == "UB"] = 1
+opt_head[2:7][opt_head[2:7] == "FB"] = 2
+opt_head[2:7][opt_head[2:7] == "MB"] = 3
+
+merged_head <- merge(
+  opt_head,
+  sbge_gs_h,
+  by = "FBgn",
+  suffixes = c("_opt", "_sbge")
+)
+
+merged_head$match_count <- sapply(1:nrow(merged_head), function(i) {
+  sum(
+    merged_head[i, 2:7] == merged_head[i, 8:13]
+  )
+})
