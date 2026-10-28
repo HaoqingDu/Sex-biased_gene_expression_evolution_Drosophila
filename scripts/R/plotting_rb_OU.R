@@ -1,6 +1,6 @@
 # Plottting RevBayes output for Drosophila transcriptomics data
 # Author Hdu
-# Latest update 25.10.2026
+# Latest update 28.10.2026
 # Here we focus on the output from simple OU model with multi-samples
 
 rm(list = ls())
@@ -13,8 +13,11 @@ setwd("/home/hdu/Documents/Drosophila/")
 ### Load packages ----
 library(ggplot2)
 library(ggpubr)
-
+library(ape)
+library(ggtree)
 library(Cairo)
+
+library(introdataviz)
 
 library(patchwork)
 
@@ -246,13 +249,13 @@ plot_theta <- function(body_df, head_df, path) {
   theta_b <- ggplot() +
     geom_point(data = subset(body_df, body_df$color == "grey"),
                aes(x = BF, y = BM, color = color, fill = color),
-               size = 2.5, alpha = 0.4, shape = 21) +
+               size = 2.5, alpha = 0.4, shape = 23) +
     geom_point(data = subset(body_df, (body_df$color == "#FFB09C" | body_df$color == "lightblue")),
                aes(x = BF, y = BM, color = color, fill = color),
-               size = 2.5, alpha = 0.4, shape = 21) +
+               size = 2.5, alpha = 0.4, shape = 23) +
     geom_point(data = subset(body_df, (body_df$color == "red" | body_df$color == "blue")),
                aes(x = BF, y = BM, color = color, fill = color),
-               size = 2.5, alpha = 0.6, shape = 21, show.legend = T) +
+               size = 2.5, alpha = 0.6, shape = 23, show.legend = T) +
     geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
     labs(title = "Body") +
     scale_x_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
@@ -290,13 +293,13 @@ plot_theta <- function(body_df, head_df, path) {
   theta_h <- ggplot() +
     geom_point(data = subset(head_df, head_df$color == "grey"),
                aes(x = HF, y = HM, color = color, fill = color),
-               size = 2.5, alpha = 0.4, shape = 21) +
+               size = 2.5, alpha = 0.4, shape = 23) +
     geom_point(data = subset(head_df, (head_df$color == "#FFB09C" | head_df$color == "lightblue")),
                aes(x = HF, y = HM, color = color,  fill = color),
-               size = 2.5, alpha = 0.4, shape = 21) +
+               size = 2.5, alpha = 0.4, shape = 23) +
     geom_point(data = subset(head_df, (head_df$color == "red" | head_df$color == "blue")),
                aes(x = HF, y = HM, color = color, fill = color),
-               size = 2.5, alpha = 0.6, shape = 21, show.legend = T) +
+               size = 2.5, alpha = 0.6, shape = 23, show.legend = T) +
     geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
     labs(title = "Head") +
     scale_x_continuous(breaks = seq(-5, 10, 3), limits = c(-5, 10)) +
@@ -440,7 +443,11 @@ jitter_df <- function(orthogroup_id, cat) {
   return(jitter_df)
 }
 
-plot_jitter <- function(orth, cat) {
+plot_jitter <- function(orth, cat, notes = NA) {
+  
+  if (is.na(notes)) {
+    notes <- ""
+  }
   
   ## jitter plot
   #
@@ -458,22 +465,22 @@ plot_jitter <- function(orth, cat) {
   )
   
   jitter <- ggplot(data = jitter_data, aes(x = log_expression, y = y_sex, color = sex)) +
-    geom_jitter(width = 0, size = 0, alpha = 0, shape = 16) + # fake plotting to fix the aes
-    geom_jitter(width = 0, size = 4, alpha = 0.4, height = 0.15, aes(shape = "Individual")) +
+    geom_jitter(width = 0, size = 3, alpha = 0.4, height = 0.15, aes(shape = "Individual")) +
     # scale_color_manual(values = c("#7E5072", "#AB5A74", "#E27E7E", "#EA9E79", "#E9B661", "#EB8126")) +
     scale_color_manual(values = c("F" = "red", "M" = "blue"), labels = c("F" = expression("\u2640"), "M" = expression("\u2642"))) +
-    # scale_x_continuous(limits = x_limits) +
+    # scale_x_continuous(limits = x_limits, guide = guide_axis(position = "top")) +
     # coord_cartesian(xlim = range) +
-    labs(x = expression("Expression ("* log[2] * TPM * ")"), title = "Individual data") +
+    labs(x = expression("Expression ("* log[2] * TPM * ")"), caption = "Expression data for each strain") +
     theme_minimal() +
     theme(
       panel.grid = element_blank(),
       axis.text.y = element_blank(),
       axis.title.y = element_blank(),
-      axis.line.x = element_line(color = "black", linewidth = 0.8),
-      axis.text.x = element_text(size = 18),
-      axis.title.x = element_text(size = 18),
-      plot.title = element_text(size = 18, face = "bold"),
+      axis.line.x.top = element_line(color = "black", linewidth = 0.8),
+      axis.text.x.top = element_text(size = 18),
+      axis.title.x.top = element_text(size = 18),
+      plot.caption = element_text(size = 18, face = "bold", hjust = 0, color = "black", margin = margin(t = 15)),
+      plot.caption.position = "panel",
       legend.position = "none", #c(0.85, 0.85),
       # legend.text = element_text(size = 15),
       # legend.title = element_text(size = 15)
@@ -489,14 +496,14 @@ plot_jitter <- function(orth, cat) {
   
   x_limits <- range(c(jitter_data$log_expression, log$theta), na.rm = TRUE)
   
-  jitter <- jitter + scale_x_continuous(limits = x_limits)
+  jitter <- jitter + scale_x_continuous(limits = x_limits, guide = guide_axis(position = "top"))
   
   p_violin <- ggplot(data = log, aes(x = "", y = theta, fill = factor(sex, levels = c("M", "F")))) +
     geom_split_violin(alpha = 0.6, color = "black", trim = FALSE) +
     scale_fill_manual(name = "Sex", values = c("F" = "red", "M" = "blue"), labels = c("F" = expression("\u2640"), "M" = expression("\u2642"))) +
     scale_y_continuous(limits = x_limits) + 
     coord_flip() +
-    labs(title = "Posterior distribution of optimum") +
+    labs(title = "Posterior distribution of optima") +
     theme_minimal() +
     theme(
       panel.grid = element_blank(),
@@ -524,7 +531,7 @@ plot_jitter <- function(orth, cat) {
   genename <- exp_data$GeneName_Flybase[exp_data$OMA_group == orth]
   body <- ifelse(cat == "B", "body", "head")
   p_text <- ggplot() +
-    annotate("text", x = 0, y = 0, label = paste0(genename, "\nin ", body), size = 8, fontface = "bold.italic", color = "grey25") +
+    annotate("text", x = 0, y = 0, label = paste0(genename, "\nin ", body, "\n", notes), size = 8, fontface = "bold.italic", color = "grey25") +
     theme_void() 
   
   layout_design <- "
@@ -537,20 +544,43 @@ plot_jitter <- function(orth, cat) {
   return(wrap_elements(final_plot))
 }
 
-jitter1 <- plot_jitter(19202, "H") # Yp1
-jitter2 <- plot_jitter(19196, "H") # Yp2
-jitter3 <- plot_jitter(19392, "H") # Yp3
+jitter1 <- plot_jitter(19202, "H", notes = "BF > 100") # Yp1
+jitter2 <- plot_jitter(19196, "H", notes = "BF > 100") # Yp2, in fig_sup
+jitter3 <- plot_jitter(19392, "H", notes = "BF > 100") # Yp3, in fig_sup
 
-jitter4 <- plot_jitter(20855, "B") # MB, BF >10
-jitter5 <- plot_jitter(32343, "H") # FB, BF >10
+jitter4 <- plot_jitter(20855, "B", notes = "BF > 10") # MB, BF >10
+jitter5 <- plot_jitter(32343, "H", notes = "BF > 10") # FB, BF >10
+jitter6 <- plot_jitter()
 
-jitter6 <- plot_jitter(14157, "H") # NB
+jitter7 <- plot_jitter(4285, "H", notes = "BF < 10") # NB
+jitter8 <- plot_jitter(18316, "H", notes = "BF < 10") # NB
+jitter9 <- plot_jitter(8222, "B", notes = "BF < 10") # NB
 
-fig1 <- (theta_combine / (jitter1 | jitter4 | jitter6))  + 
+# missing data
+jitter10 <- plot_jitter(7653, "B", notes = "BF > 10")
+jitter11 <- plot_jitter(24432, "H", notes = "BF > 10")
+# 13204 "B"
+
+# large variation
+jitter12 <- plot_jitter(25619, "H", notes = "BF < 10")
+jitter13 <- plot_jitter(2224, "B", notes = "BF < 10")
+# 32437 "H"
+
+fig1 <- (theta_combine / (jitter1 | jitter4 | jitter7))  + 
   plot_layout(heights = c(1.6, 1), tag_level = "keep") +
   plot_annotation(tag_levels = 'A') & 
   theme(plot.tag = element_text(size = 32, face = "bold"))
-ggsave("results/Rplot/OU_theta_jitter_2510.pdf", fig1, width = 21, height = 18, device = cairo_pdf)
+ggsave("results/Rplot/OU_theta_jitter_2810.pdf", fig1, width = 21, height = 18, device = cairo_pdf)
+
+fig_sup <- ((jitter2 | jitter3) / 
+              (jitter5 | jitter6) /
+              (jitter8 | jitter9) /
+              (jitter10 | jitter11) /
+              (jitter12 | jitter13)) +
+  plot_layout(tag_level = "keep") +
+  plot_annotation(tag_levels = 'A') & 
+  theme(plot.tag = element_text(size = 32, face = "bold"))
+ggsave("results/Rplot/conserved_jitter_2810.pdf", fig_sup, width = 21, height = 43, device = cairo_pdf)
 
 ggplot(subset(df2_b, color %in% c("red", "blue")), aes(x = color, y = abs(BF - BM), fill = color)) + 
   geom_jitter(width = 0.25, size = 2, color = "grey80", alpha = 0.7) +
