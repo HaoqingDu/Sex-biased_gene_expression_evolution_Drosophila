@@ -1,6 +1,6 @@
 # Plottting RevBayes output for Drosophila transcriptomics data
 # Author Hdu
-# Latest update 28.10.2026
+# Latest update 29.10.2026
 # Here we focus on the output from simple OU model with multi-samples
 
 rm(list = ls())
@@ -550,7 +550,7 @@ jitter3 <- plot_jitter(19392, "H", notes = "BF > 100") # Yp3, in fig_sup
 
 jitter4 <- plot_jitter(20855, "B", notes = "BF > 10") # MB, BF >10
 jitter5 <- plot_jitter(32343, "H", notes = "BF > 10") # FB, BF >10
-jitter6 <- plot_jitter()
+jitter6 <- plot_jitter(4258, "B", notes = "BF>10")
 
 jitter7 <- plot_jitter(4285, "H", notes = "BF < 10") # NB
 jitter8 <- plot_jitter(18316, "H", notes = "BF < 10") # NB
@@ -580,7 +580,7 @@ fig_sup <- ((jitter2 | jitter3) /
   plot_layout(tag_level = "keep") +
   plot_annotation(tag_levels = 'A') & 
   theme(plot.tag = element_text(size = 32, face = "bold"))
-ggsave("results/Rplot/conserved_jitter_2810.pdf", fig_sup, width = 21, height = 43, device = cairo_pdf)
+ggsave("results/Rplot/conserved_jitter_2910.pdf", fig_sup, width = 21, height = 43, device = cairo_pdf)
 
 ggplot(subset(df2_b, color %in% c("red", "blue")), aes(x = color, y = abs(BF - BM), fill = color)) + 
   geom_jitter(width = 0.25, size = 2, color = "grey80", alpha = 0.7) +
