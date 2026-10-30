@@ -1,6 +1,6 @@
 # Plottting branchshift analysis
 # Author Hdu
-# Latest update 09.10.2026
+# Latest update 30.10.2026
 
 rm(list = ls())
 
@@ -11,7 +11,7 @@ setwd("/home/hdu/Documents/Drosophila/")
 
 ### Load packages ----
 library(ggplot2)
-library(ggpubr)
+# library(ggpubr)
 library(ggplotify)
 library(ggforce)
 library(ggnewscale)
@@ -263,7 +263,7 @@ plot_theta_jitter <- function(orth, cat) {
       axis.line.x = element_line(color = "black", linewidth = 0.8),
       axis.text.x = element_text(size = 20),
       axis.title.x = element_text(size = 24, face = "bold"),
-      legend.position = c(0.85, 0.85),
+      legend.position = "none", #c(0.85, 0.85),
       legend.text = element_text(size = 24),
       legend.title = element_text(size = 26)
     )
@@ -339,7 +339,7 @@ plot_theta_jitter <- function(orth, cat) {
   
 }
 
-for (orth in c(# 4992, 21426, 21650, 30960, 8544, 13010, 
+for (orth in c(4992, 21426, 21650, 30960, 8544, 13010, 
                # 11736, 
                7934, 28285, 28420, 30024
   # 30429,
@@ -371,7 +371,7 @@ for (orth in c(# 4992, 21426, 21650, 30960, 8544, 13010,
   
   final_plot <- (Head | H_tj) / (Body | B_tj)
   
-  filepath <- paste0("results/Rplot/OUbs_v2/orth_", orth, "_2606.pdf")
+  filepath <- paste0("results/Rplot/OUbs_v2/orth_", orth, "_1210.pdf")
   ggsave(filepath, final_plot, width = 40, height = 25, device = cairo_pdf)
 }
 
@@ -460,7 +460,7 @@ plot_shift_euler <- function(df_female, df_male, branch, part,
   # Extract sets based on shift 
   shift <- paste0("shift.", branch, ".")
   
-  up_female <- df_female$Orth[df_female[[shift]] == "up1" | 
+  up_female <- df_female$Orth[df_female[[shift]] == "up1" |
                                 df_female[[shift]] == "up2"]
   down_female <- df_female$Orth[df_female[[shift]] == "down1" |
                                   df_female[[shift]] == "down2"]
@@ -468,6 +468,10 @@ plot_shift_euler <- function(df_female, df_male, branch, part,
                             df_male[[shift]] == "up2"]
   down_male <- df_male$Orth[df_male[[shift]] == "down1" |
                               df_male[[shift]] == "down2"]
+  # up_female <- df_female$Orth[df_female[[shift]] == "up2"]
+  # down_female <- df_female$Orth[df_female[[shift]] == "down2"]
+  # up_male <- df_male$Orth[df_male[[shift]] == "up2"]
+  # down_male <- df_male$Orth[df_male[[shift]] == "down2"]
   
   sets <- list(
     Upshift_Female = up_female,
@@ -486,34 +490,29 @@ plot_shift_euler <- function(df_female, df_male, branch, part,
   
   ellipses <- fit$ellipses
   ellipses$group <- rownames(ellipses)
+  ellipses$group <- factor(ellipses$group, levels = names(fills))
   
   # Region counts (disjoint areas)
   region_centers <- get_region_centers(fit)
 
-  # Define colors and alpha
-  # fills <- c(
-  #   "Upshift_Female" = "skyblue",
-  #   "Downshift_Female" = "pink",
-  #   "Upshift_Male" = "lightgreen",
-  #   "Downshift_Male" = "orange"
-  # )
   alpha_val <- 0.3
 
   # Plot with fills, alpha, and labels
   ggplot(ellipses) +
     geom_ellipse(aes(x0 = h, y0 = k, a = a, b = b, angle = phi, fill = group),
-                 color = "#00000030", alpha = alpha_val, linewidth = 0.5) +
+                 color = "grey10", alpha = alpha_val, linewidth = 0.5, show.legend = TRUE) +
     # geom_text(aes(x = h, y = k, label = group), fontface = 2, vjust = -1) +
     geom_ellipse(aes(x0 = h, y0 = k, a = a, b = b, angle = phi),
                  color = "black", alpha = alpha_val, linewidth = 0.5) +
-    scale_fill_manual(name = "Shift Category",
+    scale_fill_manual(name = "Shift Category (BF > 3.2)",
                       values = fills,
                       labels = c(
                         "Upshift_Female" = "Female Up",
                         "Downshift_Female" = "Female Down",
                         "Upshift_Male" = "Male Up",
                         "Downshift_Male" = "Male Down"
-                      )) +
+                      ),
+                      drop = FALSE) +
     geom_text(data = region_centers, aes(x = x, y = y, label = value), size = 8) +
     theme_minimal() +
     theme(
@@ -521,38 +520,13 @@ plot_shift_euler <- function(df_female, df_male, branch, part,
       axis.text = element_blank(),
       axis.title = element_blank(),
       axis.line = element_blank(),
-      legend.position = "none",
-      legend.title = element_text(size = 24),
-      legend.text = element_text(size = 24)
+      # legend.position = "none",
+      legend.title = element_text(size = 32),
+      legend.text = element_text(size = 32)
     )
 
-  # Plot
-  # plot(fit,
-  #      quantities = list(type = "counts"),
-  #      fills = list(fill = c("skyblue", "pink", "lightgreen", "orange"), alpha = 0.6),
-  #      labels = list(font = 2))
-
-  # return(fit$ellipses)
 }
 
-# plot_shift_tree <- function(node_num) {
-#   phylo <- read.nexus(file = "data/phylogeny/Drosophila_rooted_codon_strict_MAP.tre", )
-#   # phylo$edge.length <- phylo$edge.length
-#   p <- ggtree(phylo) #+ coord_flip() + scale_x_reverse()
-#   grouped_tree <- groupClade(p, .node = node_num)
-#   
-#   # Tree plot
-#   tree_plot <- grouped_tree +
-#     aes(color = group)+
-#     geom_tiplab(aes(color = group), size = 6, offset = -0.1, hjust = 0) +
-#     scale_color_manual(values = c("1" = "red", "0" = "black")) +
-#     coord_cartesian(clip="off") +
-#     guides(color = "none") +
-#     theme( #legend.position = "none",
-#           plot.margin = margin(5, 30, 5, 5))
-#   
-#   return(tree_plot)
-# }
 plot_shift_tree <- function(node_num) {
   phylo <- read.nexus("data/phylogeny/Drosophila_rooted_codon_strict_MAP.tre")
   
@@ -597,9 +571,13 @@ plot_shift_tree <- function(node_num) {
 #   return(combined_plot)
 # }
 
-
-rev_branch <- c(5, 6, 4, 3, 2, 7, 8, 9, 10)
-r_branch <- c(2, 1, 3, 4, 5, 11, 10, 9, 8)
+branch_table <- data.frame(
+  rev_branch = c(5, 6, 4, 3, 2, 7, 8, 9, 10, 1),
+  r_branch = c(2, 1, 3, 4, 5, 11, 10, 9, 8, 6),
+  parent_branch = c(7, 7, 8, 9, 10, 8, 9, 10, 1, 11)
+)
+# rev_branch <- c(5, 6, 4, 3, 2, 7, 8, 9, 10)
+# r_branch <- c(2, 1, 3, 4, 5, 11, 10, 9, 8)
 
 shift_euler_body <- list()
 shift_tree_body <- list()
@@ -627,25 +605,25 @@ axislim_head <- c(0, 0)
 # )
 
 for (i in 1:9) {
-  euler_body <- plot_shift_euler(branchshift_BF, branchshift_BM, rev_branch[i], "body")
+  euler_body <- plot_shift_euler(branchshift_BF, branchshift_BM, branch_table$rev_branch[i], "body")
   
-  axislim_body[1] <- min(axislim_body[1], min(euler_body$data$h - euler_body$data$a), 
-                    min(euler_body$data$k - euler_body$data$a))
-  axislim_body[2] <- max(axislim_body[2], max(euler_body$data$h + euler_body$data$a),
-                    max(euler_body$data$k + euler_body$data$a))
+  axislim_body[1] <- min(axislim_body[1], min(na.omit(euler_body$data$h - euler_body$data$a)), 
+                    min(na.omit(euler_body$data$k - euler_body$data$a)))
+  axislim_body[2] <- max(axislim_body[2], max(na.omit(euler_body$data$h + euler_body$data$a)),
+                    max(na.omit(euler_body$data$k + euler_body$data$a)))
   
   shift_euler_body[[as.character(i)]] <- euler_body
   
-  euler_head <- plot_shift_euler(branchshift_HF, branchshift_HM, rev_branch[i], "head")
+  euler_head <- plot_shift_euler(branchshift_HF, branchshift_HM, branch_table$rev_branch[i], "head")
   
-  axislim_head[1] <- min(axislim_head[1], min(euler_head$data$h - euler_head$data$a), 
-                         min(euler_head$data$k - euler_head$data$a))
-  axislim_head[2] <- max(axislim_head[2], max(euler_head$data$h + euler_head$data$a),
-                         max(euler_head$data$k + euler_head$data$a))
+  axislim_head[1] <- min(axislim_head[1], min(na.omit(euler_head$data$h - euler_head$data$a)), 
+                         min(na.omit(euler_head$data$k - euler_head$data$a)))
+  axislim_head[2] <- max(axislim_head[2], max(na.omit(euler_head$data$h + euler_head$data$a)),
+                         max(na.omit(euler_head$data$k + euler_head$data$a)))
   
   shift_euler_head[[as.character(i)]] <- euler_head
   
-  tree_branch <- plot_shift_tree(r_branch[i])
+  tree_branch <- plot_shift_tree(branch_table$r_branch[i])
   shift_tree_body[[as.character(i)]] <- tree_branch
   
 }
@@ -668,173 +646,119 @@ for (i in 1:9) {
     scale_y_continuous(limits = axislim_body, expand = expansion(add = 0.2)) 
 }
 
-euler <- ggarrange(plotlist = combined, ncol = 6, nrow = 5, widths = rep(c(1, 4, 4), 10),
-                   common.legend = TRUE, legend = "right")
-
-ggsave("./results/Rplot/euler_OUbs2_1408.pdf", euler, width = 25, height = 25, bg = "white")
-
- # body
-shift_euler_body <- list()
-shift_tree_body <- list()
-combined_body <- list()
-
-axislim <- c(0, 0)
-
-for (i in 1:9) {
-  euler_branch <- plot_shift_euler(branchshift_BF, branchshift_BM, rev_branch[i])
-  
-  axislim[1] <- min(axislim[1], min(euler_branch$data$h - euler_branch$data$a), 
-                    min(euler_branch$data$k - euler_branch$data$a))
-  axislim[2] <- max(axislim[2], max(euler_branch$data$h + euler_branch$data$a),
-                    max(euler_branch$data$k + euler_branch$data$a))
-  
-  shift_euler_body[[as.character(i)]] <- euler_branch
-  
-  tree_branch <- plot_shift_tree(r_branch[i])
-  shift_tree_body[[as.character(i)]] <- tree_branch
-}
-
-for (i in 1:9) {
-  combined_body[[length(combined_body) + 1]] <- shift_tree_body[[as.character(i)]]
-  combined_body[[length(combined_body) + 1]] <- shift_euler_body[[as.character(i)]] + 
-    coord_equal() +
-    scale_x_continuous(limits = axislim, expand = expansion(add = 0.2)) +
-    scale_y_continuous(limits = axislim, expand = expansion(add = 0.2))
-}
-
-body_euler <- annotate_figure(
-  ggarrange(plotlist = combined_body, ncol = 6, nrow = 3, widths = rep(c(1, 4), 9),
-            common.legend = TRUE, legend = "bottom"),
-  bottom = text_grob("Body", face = "bold", size = 28)
+design <- "
+#12#34
+56789A
+BCDEFG
+HIJKLM
+NOPQRS
+TUV#W#
+"
+texth <- ggplot() +  
+  annotate("text", x = 0, y = 0, label = "Head", size = 12, fontface = "bold", color = "black") +
+  theme_void() 
+textb <- ggplot() +  
+  annotate("text", x = 0, y = 0, label = "Body", size = 12, fontface = "bold", color = "black") +
+  theme_void()
+all_plots <- c(
+  list(texth, textb, texth, textb),
+  combined, 
+  list(guide_area())
 )
+euler <- wrap_plots(all_plots) +
+  plot_layout(design = design, guides = "collect", widths = c(1, 5, 5, 1, 5, 5), heights = c(1, 5, 5, 5, 5, 5))
 
-ggsave("./results/Rplot/body_euler_OUbs2_1304.pdf", body_euler, width = 28, height = 20, bg = "white")
+ggsave("./results/Rplot/euler_OUbs2_bf3.2_3010.pdf", euler, width = 20, height = 25, bg = "white")
 
-# head
-shift_euler_head <- list()
-shift_tree_head <- list()
-combined_head <- list()
 
-axislim <- c(0, 0)
-
-for (i in 1:9) {
-  euler_branch <- plot_shift_euler(branchshift_HF, branchshift_HM, rev_branch[i])
-  
-  axislim[1] <- min(axislim[1], min(euler_branch$data$h - euler_branch$data$a), 
-                    min(euler_branch$data$k - euler_branch$data$a))
-  axislim[2] <- max(axislim[2], max(euler_branch$data$h + euler_branch$data$a),
-                    max(euler_branch$data$k + euler_branch$data$a))
-  
-  shift_euler_head[[as.character(i)]] <- euler_branch
-  
-  tree_branch <- plot_shift_tree(r_branch[i])
-  shift_tree_head[[as.character(i)]] <- tree_branch
-}
-
-for (i in 1:9) {
-  combined_head[[length(combined_head) + 1]] <- shift_tree_head[[as.character(i)]]
-  combined_head[[length(combined_head) + 1]] <- shift_euler_head[[as.character(i)]] + 
-    coord_equal() +
-    scale_x_continuous(limits = axislim, expand = expansion(add = 0.2)) +
-    scale_y_continuous(limits = axislim, expand = expansion(add = 0.2))
-}
-
-head_euler <- annotate_figure(
-  ggarrange(plotlist = combined_head, ncol = 6, nrow = 3, widths = rep(c(1, 4), 9),
-            common.legend = TRUE, legend = "bottom"),
-  bottom = text_grob("Head", face = "bold", size = 28)
-)
-
-ggsave("./results/Rplot/head_euler_OUbs2_1304.pdf", head_euler, width = 28, height = 20, bg = "white")
-
-# Percentage of concordant and opposing shifts
-percent_table_head <- do.call(rbind, lapply(rev_branch[1:9], function(branch) {
-  
-  count_table <- read.csv(
-    paste0("results/R/euler/euler_summary_head_", branch, ".csv")
-  )
-  
-  types <- count_table[, 1]
-  counts <- count_table[, 2]
-  total <- sum(counts)
-  
-  concordant <- sum(counts[types %in% c("Upshift_Female&Upshift_Male", "Downshift_Female&Downshift_Male")])
-  opposing   <- sum(counts[types %in% c("Upshift_Female&Downshift_Male", "Downshift_Female&Upshift_Male")])
-  
-  data.frame(
-    Branch = branch,
-    total = total,
-    concordant = concordant,
-    opposing = opposing,
-    pc_con = concordant / total,
-    pc_opp = opposing / total
-  )
-}))
-percent_table_head$part <- "head"
-
-percent_table_body <- do.call(rbind, lapply(rev_branch[1:9], function(branch) {
-  
-  count_table <- read.csv(
-    paste0("results/R/euler/euler_summary_body_", branch, ".csv")
-  )
-  
-  types <- count_table[, 1]
-  counts <- count_table[, 2]
-  total <- sum(counts)
-  
-  concordant <- sum(counts[types %in% c("Upshift_Female&Upshift_Male", "Downshift_Female&Downshift_Male")])
-  opposing   <- sum(counts[types %in% c("Upshift_Female&Downshift_Male", "Downshift_Female&Upshift_Male")])
-  
-  data.frame(
-    Branch = branch,
-    total = total,
-    concordant = concordant,
-    opposing = opposing,
-    pc_con = concordant / total,
-    pc_opp = opposing / total
-  )
-}))
-percent_table_body$part <- "body"
-
-percent_con <- rbind(percent_table_head[, c(1,2,3,5,7)], percent_table_body[, c(1,2,3,5,7)])
-
-plot_pc_con <- ggplot(percent_con, aes(x = factor(Branch, levels = c(5,6,4,3,2,7,8,9,10)), y = pc_con*100, color = part, shape = part)) +
-  geom_point(size = 8) +
-  geom_text(
-    aes(label = paste0(concordant, "/", total),
-      vjust = ifelse(part == "head", -2, 3),
-      color = part),
-    size = 7) +
-  scale_color_manual(values = c("head" = "#009E73", "body" = "#D55E00")) +
-  scale_shape_manual(values = c("head" = 5, "body" = 6)) +
-  labs(
-    x = "Branch",
-    y = "Percentage (%)"
-  ) +
-  scale_y_continuous(limits = c(0, 50)) +
-  theme_minimal() +
-  theme(
-    panel.grid = element_blank(),
-    axis.line.x = element_line(color = "black", linewidth = 0.8),
-    axis.text.x = element_blank(),
-    axis.title.x = element_text(size = 26),
-    axis.line.y = element_line(color = "black", linewidth = 0.8),
-    axis.text.y = element_text(size = 24),
-    axis.title.y = element_text(size = 26, vjust = 0.5),
-    legend.title = element_text(size = 24),
-    legend.text = element_text(size = 24),
-    legend.position = "none"
-  )
-
-wilcox.test(
-  percent_table_head$pc_con,
-  percent_table_body$pc_con,
-  paired = TRUE
-)
-
-# plot_pc_con <- plot_pc_con + annotate("text", x = 5, y = 48, size = 7,
-#                                       label = "Wilcoxon signed-rank test: p = 0.0039")
-ggsave("results/Rplot/percent_concordant.pdf", plot_pc_con, height = 10, width = 20)
+# # Percentage of concordant and opposing shifts
+# percent_table_head <- do.call(rbind, lapply(branch_table$rev_branch[1:9], function(branch) {
+#   
+#   count_table <- read.csv(
+#     paste0("results/R/euler/euler_summary_head_", branch, ".csv")
+#   )
+#   
+#   types <- count_table[, 1]
+#   counts <- count_table[, 2]
+#   total <- sum(counts)
+#   
+#   concordant <- sum(counts[types %in% c("Upshift_Female&Upshift_Male", "Downshift_Female&Downshift_Male")])
+#   opposing   <- sum(counts[types %in% c("Upshift_Female&Downshift_Male", "Downshift_Female&Upshift_Male")])
+#   
+#   data.frame(
+#     Branch = branch,
+#     total = total,
+#     concordant = concordant,
+#     opposing = opposing,
+#     pc_con = concordant / total,
+#     pc_opp = opposing / total
+#   )
+# }))
+# percent_table_head$part <- "head"
+# 
+# percent_table_body <- do.call(rbind, lapply(branch_table$rev_branch[1:9], function(branch) {
+#   
+#   count_table <- read.csv(
+#     paste0("results/R/euler/euler_summary_body_", branch, ".csv")
+#   )
+#   
+#   types <- count_table[, 1]
+#   counts <- count_table[, 2]
+#   total <- sum(counts)
+#   
+#   concordant <- sum(counts[types %in% c("Upshift_Female&Upshift_Male", "Downshift_Female&Downshift_Male")])
+#   opposing   <- sum(counts[types %in% c("Upshift_Female&Downshift_Male", "Downshift_Female&Upshift_Male")])
+#   
+#   data.frame(
+#     Branch = branch,
+#     total = total,
+#     concordant = concordant,
+#     opposing = opposing,
+#     pc_con = concordant / total,
+#     pc_opp = opposing / total
+#   )
+# }))
+# percent_table_body$part <- "body"
+# 
+# percent_con <- rbind(percent_table_head[, c(1,2,3,5,7)], percent_table_body[, c(1,2,3,5,7)])
+# 
+# plot_pc_con <- ggplot(percent_con, aes(x = factor(Branch, levels = c(5,6,4,3,2,7,8,9,10)), y = pc_con*100, color = part, shape = part)) +
+#   geom_point(size = 8) +
+#   geom_text(
+#     aes(label = paste0(concordant, "/", total),
+#       vjust = ifelse(part == "head", -2, 3),
+#       color = part),
+#     size = 7) +
+#   scale_color_manual(values = c("head" = "#009E73", "body" = "#D55E00")) +
+#   scale_shape_manual(values = c("head" = 5, "body" = 6)) +
+#   labs(
+#     x = "Branch",
+#     y = "Percentage (%)"
+#   ) +
+#   scale_y_continuous(limits = c(0, 50)) +
+#   theme_minimal() +
+#   theme(
+#     panel.grid = element_blank(),
+#     axis.line.x = element_line(color = "black", linewidth = 0.8),
+#     axis.text.x = element_blank(),
+#     axis.title.x = element_text(size = 26),
+#     axis.line.y = element_line(color = "black", linewidth = 0.8),
+#     axis.text.y = element_text(size = 24),
+#     axis.title.y = element_text(size = 26, vjust = 0.5),
+#     legend.title = element_text(size = 24),
+#     legend.text = element_text(size = 24),
+#     legend.position = "none"
+#   )
+# 
+# wilcox.test(
+#   percent_table_head$pc_con,
+#   percent_table_body$pc_con,
+#   paired = TRUE
+# )
+# 
+# # plot_pc_con <- plot_pc_con + annotate("text", x = 5, y = 48, size = 7,
+# #                                       label = "Wilcoxon signed-rank test: p = 0.0039")
+# ggsave("results/Rplot/percent_concordant.pdf", plot_pc_con, height = 10, width = 20)
 
 ### Quadrant plot ----
 # Inspired by https://doi.org/10.1101/2025.10.10.681669 
@@ -878,21 +802,23 @@ plot_quadrant <- function(df_female, df_male, shift_female, shift_male, branch, 
 
   # branch_data$shift <- ifelse(branch_data$female_shift == "no" & branch_data$male_shift == "no", "no", "yes")
   branch_data$shift <- case_when(
-    branch_data$female_shift == "no" & branch_data$male_shift == "no" ~ "no",
+    # branch_data$female_shift == "no" & branch_data$male_shift == "no" ~ "no",
     xor(branch_data$female_shift == "no", branch_data$male_shift == "no") ~ "one_shift",
+    # (branch_data$female_shift != "up2" & branch_data$female_shift != "down2" & branch_data$male_shift %in% c("up2", "down2")) |
+    #   (branch_data$male_shift != "up2" & branch_data$male_shift != "down2" & branch_data$female_shift %in% c("up2", "down2")) ~ "one_shift",
     ((str_starts(branch_data$male_shift, "up") & str_starts(branch_data$female_shift, "up")) |
     (str_starts(branch_data$male_shift, "down") & str_starts(branch_data$female_shift, "down"))) ~ "concordant",
-    # str_starts(branch_data$female_shift, "up") & branch_data$male_shift == "no" ~ "female upshift",
-    # str_starts(branch_data$female_shift, "down") & branch_data$male_shift == "no" ~ "female downshift",
-    # str_starts(branch_data$male_shift, "up") & branch_data$female_shift == "no" ~ "male upshift",
-    # str_starts(branch_data$male_shift, "down") & branch_data$female_shift == "no" ~ "male downshift",
-    # branch_data$female_shift == branch_data$male_shift & str_starts(branch_data$female_shift, "up") ~ "concordant upshift",
-    # branch_data$female_shift == branch_data$male_shift & str_starts(branch_data$female_shift, "down") ~ "concordant downshift",
     ((str_starts(branch_data$female_shift, "up") & str_starts(branch_data$male_shift, "down")) |
-      (str_starts(branch_data$female_shift, "down") & str_starts(branch_data$male_shift, "up"))) ~ "opposing"
+      (str_starts(branch_data$female_shift, "down") & str_starts(branch_data$male_shift, "up"))) ~ "opposing",
+    # (branch_data$male_shift == "up2" & branch_data$female_shift == "up2") |
+    #     (branch_data$male_shift == "down2" & branch_data$female_shift == "down2") ~ "concordant",
+    # (branch_data$female_shift == "up2" & branch_data$male_shift == "down2") |
+    #    (branch_data$female_shift == "down2" & branch_data$male_shift == "up2") ~ "opposing",
+    .default = "no"
   )
   branch_data$shift <- factor(branch_data$shift,
                               levels = c("no", "one_shift", "concordant", "opposing"))
+  branch_data <- branch_data[order(branch_data$shift), ]
   # branch_data$shift <- factor(branch_data$shift,
   #                             levels = c("female upshift", "female downshift", "male upshift", "male downshift", "concordant upshift", "concordant downshift",
   #                                        "opposing"))
@@ -901,20 +827,20 @@ plot_quadrant <- function(df_female, df_male, shift_female, shift_male, branch, 
     geom_vline(xintercept = 0, linewidth = 0.8, color = "grey", linetype = "dashed") +
     geom_hline(yintercept = 0, linewidth = 0.8, color = "grey", linetype = "dashed") +
     geom_point(
-      data = branch_data[branch_data$shift == "one_shift", ],
+      data = branch_data[branch_data$shift != "no", ],
       aes(x = female, y = male, color = shift),
-       alpha = 0.7
+       alpha = 0.7, size = 2, show.legend = TRUE
     ) +
-    geom_point(
-      data = branch_data[branch_data$shift == "concordant", ],
-      aes(x = female, y = male, color = shift),
-      alpha = 0.7
-    ) +
-    geom_point(
-      data = branch_data[branch_data$shift == "opposing", ],
-      aes(x = female, y = male, color = shift),
-      alpha = 0.7
-    ) +
+    # geom_point(
+    #   data = branch_data[branch_data$shift == "concordant", ],
+    #   aes(x = female, y = male, color = shift),
+    #   alpha = 0.7, size = 3
+    # ) +
+    # geom_point(
+    #   data = branch_data[branch_data$shift == "opposing", ],
+    #   aes(x = female, y = male, color = shift),
+    #   alpha = 0.7, size = 3
+    # ) +
     # scale_color_manual(values = c(
     #   "female upshift" = "#762A83",
     #   "female downshift" = "#AF8DC3",
@@ -922,7 +848,7 @@ plot_quadrant <- function(df_female, df_male, shift_female, shift_male, branch, 
     #   "male downshift" = "#67A9CF",
     #   "concordant upshift" = "#1A9850",
     #   "concordant downshift" = "#66BD63", "opposing" = "#D73027"
-    #   ),  
+    #   ),
     #                    limits = c(
     #                      "female upshift",
     #                      "female downshift",
@@ -933,16 +859,16 @@ plot_quadrant <- function(df_female, df_male, shift_female, shift_male, branch, 
     #                      "opposing"
     #                    ),
     #                    drop = FALSE) +
-    scale_color_manual(name = "Shift",
-      values = c("one_shift" = "#90D5FF", "concordant" = "blue", "opposing" = "#ff4b33"),
+    scale_color_manual(name = "Shift (BF > 3.2)",
+      values = c("one_shift" = "#89E7CD", "concordant" = "#007B59", "opposing" = "#D55E00"),
                        labels = c("one_shift" = "shift in one sex",
                                   "concordant" = "concordant shift",
                                   "opposing" = "opposing shift"),
                        limits = c("one_shift", "concordant", "opposing"),
                        drop = FALSE) +
     labs(x = expression("\u2640"), y = expression("\u2642")) +
-    scale_x_continuous(limits = c(-2.3,2.3), breaks = seq(-2, 2, 1)) +
-    scale_y_continuous(limits = c(-2.3,2.3), breaks = seq(-2, 2, 1)) +
+    scale_x_continuous(limits = c(-2.45,2.45), breaks = seq(-2, 2, 1)) +
+    scale_y_continuous(limits = c(-2.45,2.45), breaks = seq(-2, 2, 1)) +
     coord_equal() +
     theme_minimal() +
     theme(
@@ -953,17 +879,12 @@ plot_quadrant <- function(df_female, df_male, shift_female, shift_male, branch, 
       axis.line.y = element_line(color = "black", linewidth = 0.8),
       axis.text.y = element_text(size = 24),
       axis.title.y = element_text(size = 26, angle = 0, vjust = 0.5),
-      legend.title = element_text(size = 24),
-      legend.text = element_text(size = 24),
-      legend.position = "none"
+      legend.title = element_text(size = 32),
+      legend.text = element_text(size = 32)
+      # legend.position = "none"
     )
 }
 
-branch_table <- data.frame(
-  rev_branch = c(5, 6, 4, 3, 2, 7, 8, 9, 10, 1),
-  r_branch = c(2, 1, 3, 4, 5, 11, 10, 9, 8, 6),
-  parent_branch = c(7, 7, 8, 9, 10, 8, 9, 10, 1, 11)
-  )
 
 combined_quadrant <- list()
 
@@ -975,10 +896,30 @@ for (i in 1:9) {
   combined_quadrant[[length(combined_quadrant) + 1]] <- plot_quadrant(BF, BM, branchshift_BF, branchshift_BM, branch_table$rev_branch[i], branch_table$parent_branch[i])
 }
 
-combined_quadrant_plot <- ggarrange(plotlist = combined_quadrant, ncol = 6, nrow = 5, widths = rep(c(1, 4, 4), 9),
-                               common.legend = TRUE, legend = "right")
+design <- "
+#12#34
+56789A
+BCDEFG
+HIJKLM
+NOPQRS
+TUV#W#
+"
+texth <- ggplot() +  
+  annotate("text", x = 0, y = 0, label = "Head", size = 12, fontface = "bold", color = "black") +
+  theme_void() 
+textb <- ggplot() +  
+  annotate("text", x = 0, y = 0, label = "Body", size = 12, fontface = "bold", color = "black") +
+  theme_void()
 
-ggsave("./results/Rplot/quadrant_1908.pdf", combined_quadrant_plot, width = 28, height = 25, bg = "white", device = cairo_pdf)
+all_plots <- c(
+  list(texth, textb, texth, textb),
+  combined_quadrant, 
+  list(guide_area())
+)
+combined_quadrant_plot <- wrap_plots(all_plots) +
+  plot_layout(design = design, guides = "collect", widths = c(1, 5, 5, 1, 5, 5), heights = c(1, 5, 5, 5, 5, 5))
+
+ggsave("./results/Rplot/quadrant_bf32_3010.pdf", combined_quadrant_plot, width = 20, height = 25, bg = "white", device = cairo_pdf)
 
 
 
@@ -1003,16 +944,16 @@ test_sex_bias <- function(df) {
   
   df <- na.omit(df)
   
-  df$sexbias.1  <- ifelse(df$sexbias.bf.1  > 3.2, "FB", ifelse(df$sexbias.bf.1  < 1/3.2, "MB", "UB"))
-  df$sexbias.2  <- ifelse(df$sexbias.bf.2  > 3.2, "FB", ifelse(df$sexbias.bf.2  < 1/3.2, "MB", "UB"))
-  df$sexbias.3  <- ifelse(df$sexbias.bf.3  > 3.2, "FB", ifelse(df$sexbias.bf.3  < 1/3.2, "MB", "UB"))
-  df$sexbias.4  <- ifelse(df$sexbias.bf.4  > 3.2, "FB", ifelse(df$sexbias.bf.4  < 1/3.2, "MB", "UB"))
-  df$sexbias.5  <- ifelse(df$sexbias.bf.5  > 3.2, "FB", ifelse(df$sexbias.bf.5  < 1/3.2, "MB", "UB"))
-  df$sexbias.6  <- ifelse(df$sexbias.bf.6  > 3.2, "FB", ifelse(df$sexbias.bf.6  < 1/3.2, "MB", "UB"))
-  df$sexbias.7  <- ifelse(df$sexbias.bf.7  > 3.2, "FB", ifelse(df$sexbias.bf.7  < 1/3.2, "MB", "UB"))
-  df$sexbias.8  <- ifelse(df$sexbias.bf.8  > 3.2, "FB", ifelse(df$sexbias.bf.8  < 1/3.2, "MB", "UB"))
-  df$sexbias.9  <- ifelse(df$sexbias.bf.9  > 3.2, "FB", ifelse(df$sexbias.bf.9  < 1/3.2, "MB", "UB"))
-  df$sexbias.10 <- ifelse(df$sexbias.bf.10 > 3.2, "FB", ifelse(df$sexbias.bf.10 < 1/3.2, "MB", "UB"))
+  df$sexbias.1  <- ifelse(df$sexbias.bf.1  > 10, "FB", ifelse(df$sexbias.bf.1  < 1/10, "MB", "UB"))
+  df$sexbias.2  <- ifelse(df$sexbias.bf.2  > 10, "FB", ifelse(df$sexbias.bf.2  < 1/10, "MB", "UB"))
+  df$sexbias.3  <- ifelse(df$sexbias.bf.3  > 10, "FB", ifelse(df$sexbias.bf.3  < 1/10, "MB", "UB"))
+  df$sexbias.4  <- ifelse(df$sexbias.bf.4  > 10, "FB", ifelse(df$sexbias.bf.4  < 1/10, "MB", "UB"))
+  df$sexbias.5  <- ifelse(df$sexbias.bf.5  > 10, "FB", ifelse(df$sexbias.bf.5  < 1/10, "MB", "UB"))
+  df$sexbias.6  <- ifelse(df$sexbias.bf.6  > 10, "FB", ifelse(df$sexbias.bf.6  < 1/10, "MB", "UB"))
+  df$sexbias.7  <- ifelse(df$sexbias.bf.7  > 10, "FB", ifelse(df$sexbias.bf.7  < 1/10, "MB", "UB"))
+  df$sexbias.8  <- ifelse(df$sexbias.bf.8  > 10, "FB", ifelse(df$sexbias.bf.8  < 1/10, "MB", "UB"))
+  df$sexbias.9  <- ifelse(df$sexbias.bf.9  > 10, "FB", ifelse(df$sexbias.bf.9  < 1/10, "MB", "UB"))
+  df$sexbias.10 <- ifelse(df$sexbias.bf.10 > 10, "FB", ifelse(df$sexbias.bf.10 < 1/10, "MB", "UB"))
   
   return(df)
 }
@@ -1020,8 +961,8 @@ test_sex_bias <- function(df) {
 body_bias <- test_sex_bias(body_bias)
 head_bias <- test_sex_bias(head_bias)
 
-write.csv(body_bias[,c(1, 22:31)], file = "results/R/body_SB.csv", row.names = FALSE)
-write.csv(head_bias[,c(1, 22:31)], file = "results/R/head_SB.csv", row.names = FALSE)
+write.csv(body_bias[,c(1, 22:31)], file = "results/R/body_SB_bf10.csv", row.names = FALSE)
+write.csv(head_bias[,c(1, 22:31)], file = "results/R/head_SB_bf10.csv", row.names = FALSE)
 
 find_changes <- function(df, ref_table = branch_table) {
   output.table <- data.frame(node = numeric(), Orth = numeric(), change = character(), 
@@ -1054,6 +995,7 @@ find_changes <- function(df, ref_table = branch_table) {
 body_bias_changes_list <- find_changes(body_bias)
 
 body_bias_changes <- as.data.frame.matrix(table(body_bias_changes_list$node, body_bias_changes_list$change))
+nr_cols <- ncol(body_bias_changes)
 body_bias_changes$node <- as.numeric(rownames(body_bias_changes))
 
 # ADD the total number of FB and MB
@@ -1070,7 +1012,7 @@ body_bias_changes$red_label <- paste0(body_bias_changes$FB, " (+", body_bias_cha
 body_bias_changes$blue_label <- paste0(body_bias_changes$MB, " (+", body_bias_changes$UBMB + body_bias_changes$FBMB, "/-", body_bias_changes$MBUB + body_bias_changes$MBFB, ")")
 
 body_bias_changes <- rbind(body_bias_changes, 
-                           c(NA, NA, NA, NA, NA, NA, 6, 
+                           c(rep(NA, nr_cols), 6, 
                              sum(body_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "FB"),
                              sum(body_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "MB"),
                              sum(body_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "FB"),
