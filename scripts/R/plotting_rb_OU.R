@@ -1,6 +1,6 @@
 # Plottting RevBayes output for Drosophila transcriptomics data
 # Author Hdu
-# Latest update 29.10.2026
+# Latest update 1.11.2026
 # Here we focus on the output from simple OU model with multi-samples
 
 rm(list = ls())
@@ -310,12 +310,12 @@ plot_theta <- function(body_df, head_df, path) {
     scale_color_manual(name = "Sex bias",
       values = c("red" = "red", "#FFB09C" = "red", "blue" = "blue", "lightblue" = "blue", "grey" = "grey"),
                        breaks = c("red", "#FFB09C", "blue", "lightblue", "grey"),
-                       labels = c("red" = "\u2640 (BF>100)", "#FFB09C" = "\u2640 (BF>10)", "blue" = "\u2642 (BF>100)", "lightblue" = "\u2642 (BF>10)", "grey" = "ns"),
+                       labels = c("red" = "\u2640 (BF>10)", "#FFB09C" = "\u2640 (BF>3.2)", "blue" = "\u2642 (BF>10)", "lightblue" = "\u2642 (BF>3.2)", "grey" = "ns"),
                        drop = FALSE) +
     scale_fill_manual(name = "Sex bias",
       values = c("red" = "red", "#FFB09C" = "#FFB09C", "blue" = "blue", "lightblue" = "lightblue", "grey" = "grey"),
                       breaks = c("red", "#FFB09C", "blue", "lightblue", "grey"),
-                      labels = c("red" = "\u2640 (BF>100)", "#FFB09C" = "\u2640 (BF>10)", "blue" = "\u2642 (BF>100)", "lightblue" = "\u2642 (BF>10)", "grey" = "ns"),
+                      labels = c("red" = "\u2640 (BF>10)", "#FFB09C" = "\u2640 (BF>3.2)", "blue" = "\u2642 (BF>10)", "lightblue" = "\u2642 (BF>3.2)", "grey" = "ns"),
                       drop = FALSE) +
     guides(fill = guide_legend(override.aes = list(size = 6))) +
     theme(
@@ -373,10 +373,10 @@ df2_b$BM <- as.numeric(df2_b$BM)
 df2_b$bf_body <- as.numeric(df2_b$bf_body)
 # df2_b$color <- ifelse(log10(df2_b$bf_body) > log10(100) | log10(df2_b$bf_body) == Inf, "red",
 #                       ifelse(log10(df2_b$bf_body) < -log10(100) | log10(df2_b$bf_body) == -Inf, "blue", "grey"))
-df2_b$color <- ifelse(log10(df2_b$bf_body) > log10(100) | log10(df2_b$bf_body) == Inf, "red",
-                      ifelse(log10(df2_b$bf_body) < -log10(100) | log10(df2_b$bf_body) == -Inf, "blue",
-                             ifelse(log10(df2_b$bf_body) > log10(10), "#FFB09C",
-                                    ifelse(log10(df2_b$bf_body) < -log10(10), "lightblue", "grey"))))
+df2_b$color <- ifelse(log10(df2_b$bf_body) > log10(10) | log10(df2_b$bf_body) == Inf, "red",
+                      ifelse(log10(df2_b$bf_body) < -log10(10) | log10(df2_b$bf_body) == -Inf, "blue",
+                             ifelse(log10(df2_b$bf_body) > log10(3.2), "#FFB09C",
+                                    ifelse(log10(df2_b$bf_body) < -log10(3.2), "lightblue", "grey"))))
 # write.table(df2_b[df2_b$color == "red" | df2_b$color == "#FFB09C",1], file = "results/R/conserved_FB_body_BF10.csv", row.names = F, col.names = F)
 # write.table(df2_b[df2_b$color == "blue" | df2_b$color == "lightblue",1], file = "results/R/conserved_MB_body_BF10.csv", row.names = F, col.names = F)
 
@@ -387,10 +387,10 @@ df2_h$HM <- as.numeric(df2_h$HM)
 df2_h$bf_head <- as.numeric(df2_h$bf_head)
 # df2_h$color <- ifelse(log10(df2_h$bf_head) >= 2 | log10(df2_h$bf_head) == Inf, "red",
 #                       ifelse(log10(df2_h$bf_head) <= -2 | log10(df2_h$bf_head) == -Inf, "blue", "grey"))
-df2_h$color <- ifelse(log10(df2_h$bf_head) > log10(100) | log10(df2_h$bf_head) == Inf, "red",
-                      ifelse(log10(df2_h$bf_head) < -log10(100) | log10(df2_h$bf_head) == -Inf, "blue",
-                             ifelse(log10(df2_h$bf_head) > log10(10), "#FFB09C",
-                                    ifelse(log10(df2_h$bf_head) < -log10(10), "lightblue", "grey"))))
+df2_h$color <- ifelse(log10(df2_h$bf_head) > log10(10) | log10(df2_h$bf_head) == Inf, "red",
+                      ifelse(log10(df2_h$bf_head) < -log10(10) | log10(df2_h$bf_head) == -Inf, "blue",
+                             ifelse(log10(df2_h$bf_head) > log10(3.2), "#FFB09C",
+                                    ifelse(log10(df2_h$bf_head) < -log10(3.2), "lightblue", "grey"))))
 # write.table(df2_h[df2_h$color == "red" | df2_h$color == "#FFB09C",1], file = "results/R/conserved_FB_head_BF10.csv", row.names = F, col.names = F)
 # write.table(df2_h[df2_h$color == "blue" | df2_h$color == "lightblue",1], file = "results/R/conserved_MB_head_BF10.csv", row.names = F, col.names = F)
 
@@ -500,7 +500,7 @@ plot_jitter <- function(orth, cat, notes = NA) {
   
   p_violin <- ggplot(data = log, aes(x = "", y = theta, fill = factor(sex, levels = c("M", "F")))) +
     geom_split_violin(alpha = 0.6, color = "black", trim = FALSE) +
-    scale_fill_manual(name = "Sex", values = c("F" = "red", "M" = "blue"), labels = c("F" = expression("\u2640"), "M" = expression("\u2642"))) +
+    scale_fill_manual(name = "Sex", values = c("F" = "red", "M" = "blue"), limits = c("F", "M"), labels = c("F" = expression("\u2640"), "M" = expression("\u2642"))) +
     scale_y_continuous(limits = x_limits) + 
     coord_flip() +
     labs(title = "Posterior distribution of optima") +
@@ -544,17 +544,18 @@ plot_jitter <- function(orth, cat, notes = NA) {
   return(wrap_elements(final_plot))
 }
 
-jitter1 <- plot_jitter(19202, "H", notes = "BF > 100") # Yp1
-jitter2 <- plot_jitter(19196, "H", notes = "BF > 100") # Yp2, in fig_sup
-jitter3 <- plot_jitter(19392, "H", notes = "BF > 100") # Yp3, in fig_sup
+jitter1 <- plot_jitter(19202, "H", notes = "BF > 10") # Yp1
+jitter2 <- plot_jitter(19196, "H", notes = "BF > 10") # Yp2, in fig_sup
+jitter3 <- plot_jitter(19392, "H", notes = "BF > 10") # Yp3, in fig_sup
+# 20855 "B", 32343 "H", 4258 "B"
 
-jitter4 <- plot_jitter(20855, "B", notes = "BF > 10") # MB, BF >10
-jitter5 <- plot_jitter(32343, "H", notes = "BF > 10") # FB, BF >10
-jitter6 <- plot_jitter(4258, "B", notes = "BF>10")
+jitter4 <- plot_jitter(4242, "B", notes = "BF > 3.2") # FB, BF >3.2
+jitter5 <- plot_jitter(3823, "B", notes = "BF > 3.2") # MB, BF >3.2
+jitter6 <- plot_jitter(19702, "H", notes = "BF > 3.2")
 
-jitter7 <- plot_jitter(4285, "H", notes = "BF < 10") # NB
-jitter8 <- plot_jitter(18316, "H", notes = "BF < 10") # NB
-jitter9 <- plot_jitter(8222, "B", notes = "BF < 10") # NB
+jitter7 <- plot_jitter(4285, "H", notes = "BF < 3.2") # NB
+jitter8 <- plot_jitter(18316, "H", notes = "BF < 3.2") # NB
+jitter9 <- plot_jitter(8222, "B", notes = "BF < 3.2") # NB
 
 # missing data
 jitter10 <- plot_jitter(7653, "B", notes = "BF > 10")
@@ -562,15 +563,15 @@ jitter11 <- plot_jitter(24432, "H", notes = "BF > 10")
 # 13204 "B"
 
 # large variation
-jitter12 <- plot_jitter(25619, "H", notes = "BF < 10")
-jitter13 <- plot_jitter(2224, "B", notes = "BF < 10")
-# 32437 "H"
+jitter12 <- plot_jitter(32437, "H", notes = "BF < 3.2")
+jitter13 <- plot_jitter(21296, "B", notes = "BF < 3.2")
+# 3124 "B"
 
 fig1 <- (theta_combine / (jitter1 | jitter4 | jitter7))  + 
   plot_layout(heights = c(1.6, 1), tag_level = "keep") +
   plot_annotation(tag_levels = 'A') & 
   theme(plot.tag = element_text(size = 32, face = "bold"))
-ggsave("results/Rplot/OU_theta_jitter_2810.pdf", fig1, width = 21, height = 18, device = cairo_pdf)
+ggsave("results/Rplot/OU_theta_jitter_0111.pdf", fig1, width = 21, height = 18, device = cairo_pdf)
 
 fig_sup <- ((jitter2 | jitter3) / 
               (jitter5 | jitter6) /
@@ -580,7 +581,7 @@ fig_sup <- ((jitter2 | jitter3) /
   plot_layout(tag_level = "keep") +
   plot_annotation(tag_levels = 'A') & 
   theme(plot.tag = element_text(size = 32, face = "bold"))
-ggsave("results/Rplot/conserved_jitter_2910.pdf", fig_sup, width = 21, height = 43, device = cairo_pdf)
+ggsave("results/Rplot/conserved_jitter_0111.pdf", fig_sup, width = 21, height = 43, device = cairo_pdf)
 
 ggplot(subset(df2_b, color %in% c("red", "blue")), aes(x = color, y = abs(BF - BM), fill = color)) + 
   geom_jitter(width = 0.25, size = 2, color = "grey80", alpha = 0.7) +
