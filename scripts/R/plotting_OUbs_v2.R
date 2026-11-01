@@ -1,6 +1,6 @@
 # Plottting branchshift analysis
 # Author Hdu
-# Latest update 30.10.2026
+# Latest update 01.11.2026
 
 rm(list = ls())
 
@@ -802,14 +802,14 @@ plot_quadrant <- function(df_female, df_male, shift_female, shift_male, branch, 
 
   # branch_data$shift <- ifelse(branch_data$female_shift == "no" & branch_data$male_shift == "no", "no", "yes")
   branch_data$shift <- case_when(
-    # branch_data$female_shift == "no" & branch_data$male_shift == "no" ~ "no",
+    branch_data$female_shift == "no" & branch_data$male_shift == "no" ~ "no",
     xor(branch_data$female_shift == "no", branch_data$male_shift == "no") ~ "one_shift",
-    # (branch_data$female_shift != "up2" & branch_data$female_shift != "down2" & branch_data$male_shift %in% c("up2", "down2")) |
-    #   (branch_data$male_shift != "up2" & branch_data$male_shift != "down2" & branch_data$female_shift %in% c("up2", "down2")) ~ "one_shift",
     ((str_starts(branch_data$male_shift, "up") & str_starts(branch_data$female_shift, "up")) |
     (str_starts(branch_data$male_shift, "down") & str_starts(branch_data$female_shift, "down"))) ~ "concordant",
     ((str_starts(branch_data$female_shift, "up") & str_starts(branch_data$male_shift, "down")) |
       (str_starts(branch_data$female_shift, "down") & str_starts(branch_data$male_shift, "up"))) ~ "opposing",
+    # (branch_data$female_shift != "up2" & branch_data$female_shift != "down2" & branch_data$male_shift %in% c("up2", "down2")) |
+    #   (branch_data$male_shift != "up2" & branch_data$male_shift != "down2" & branch_data$female_shift %in% c("up2", "down2")) ~ "one_shift",
     # (branch_data$male_shift == "up2" & branch_data$female_shift == "up2") |
     #     (branch_data$male_shift == "down2" & branch_data$female_shift == "down2") ~ "concordant",
     # (branch_data$female_shift == "up2" & branch_data$male_shift == "down2") |
@@ -829,7 +829,7 @@ plot_quadrant <- function(df_female, df_male, shift_female, shift_male, branch, 
     geom_point(
       data = branch_data[branch_data$shift != "no", ],
       aes(x = female, y = male, color = shift),
-       alpha = 0.7, size = 2, show.legend = TRUE
+       alpha = 0.7, size = 4, shape = 18, show.legend = TRUE
     ) +
     # geom_point(
     #   data = branch_data[branch_data$shift == "concordant", ],
@@ -919,7 +919,7 @@ all_plots <- c(
 combined_quadrant_plot <- wrap_plots(all_plots) +
   plot_layout(design = design, guides = "collect", widths = c(1, 5, 5, 1, 5, 5), heights = c(1, 5, 5, 5, 5, 5))
 
-ggsave("./results/Rplot/quadrant_bf32_3010.pdf", combined_quadrant_plot, width = 20, height = 25, bg = "white", device = cairo_pdf)
+ggsave("./results/Rplot/quadrant_bf32_0111.pdf", combined_quadrant_plot, width = 20, height = 25, bg = "white", device = cairo_pdf)
 
 
 
@@ -930,7 +930,7 @@ head_bias <- read.csv("./results/R/OUbs_v2/H_bias.csv", header = T)
 body_bias <- subset(body_bias, convergence == TRUE)[, -2]
 head_bias <- subset(head_bias, convergence == TRUE)[, -2]
 
-test_sex_bias <- function(df) {
+test_sex_bias <- function(df, threshold = 10) {
   df$sexbias.bf.1  <- df$femalebias.prob.1  / (1 - df$femalebias.prob.1)
   df$sexbias.bf.2  <- df$femalebias.prob.2  / (1 - df$femalebias.prob.2)
   df$sexbias.bf.3  <- df$femalebias.prob.3  / (1 - df$femalebias.prob.3)
@@ -944,16 +944,16 @@ test_sex_bias <- function(df) {
   
   df <- na.omit(df)
   
-  df$sexbias.1  <- ifelse(df$sexbias.bf.1  > 10, "FB", ifelse(df$sexbias.bf.1  < 1/10, "MB", "UB"))
-  df$sexbias.2  <- ifelse(df$sexbias.bf.2  > 10, "FB", ifelse(df$sexbias.bf.2  < 1/10, "MB", "UB"))
-  df$sexbias.3  <- ifelse(df$sexbias.bf.3  > 10, "FB", ifelse(df$sexbias.bf.3  < 1/10, "MB", "UB"))
-  df$sexbias.4  <- ifelse(df$sexbias.bf.4  > 10, "FB", ifelse(df$sexbias.bf.4  < 1/10, "MB", "UB"))
-  df$sexbias.5  <- ifelse(df$sexbias.bf.5  > 10, "FB", ifelse(df$sexbias.bf.5  < 1/10, "MB", "UB"))
-  df$sexbias.6  <- ifelse(df$sexbias.bf.6  > 10, "FB", ifelse(df$sexbias.bf.6  < 1/10, "MB", "UB"))
-  df$sexbias.7  <- ifelse(df$sexbias.bf.7  > 10, "FB", ifelse(df$sexbias.bf.7  < 1/10, "MB", "UB"))
-  df$sexbias.8  <- ifelse(df$sexbias.bf.8  > 10, "FB", ifelse(df$sexbias.bf.8  < 1/10, "MB", "UB"))
-  df$sexbias.9  <- ifelse(df$sexbias.bf.9  > 10, "FB", ifelse(df$sexbias.bf.9  < 1/10, "MB", "UB"))
-  df$sexbias.10 <- ifelse(df$sexbias.bf.10 > 10, "FB", ifelse(df$sexbias.bf.10 < 1/10, "MB", "UB"))
+  df$sexbias.1  <- ifelse(df$sexbias.bf.1  > threshold, "FB", ifelse(df$sexbias.bf.1  < 1/threshold, "MB", "UB"))
+  df$sexbias.2  <- ifelse(df$sexbias.bf.2  > threshold, "FB", ifelse(df$sexbias.bf.2  < 1/threshold, "MB", "UB"))
+  df$sexbias.3  <- ifelse(df$sexbias.bf.3  > threshold, "FB", ifelse(df$sexbias.bf.3  < 1/threshold, "MB", "UB"))
+  df$sexbias.4  <- ifelse(df$sexbias.bf.4  > threshold, "FB", ifelse(df$sexbias.bf.4  < 1/threshold, "MB", "UB"))
+  df$sexbias.5  <- ifelse(df$sexbias.bf.5  > threshold, "FB", ifelse(df$sexbias.bf.5  < 1/threshold, "MB", "UB"))
+  df$sexbias.6  <- ifelse(df$sexbias.bf.6  > threshold, "FB", ifelse(df$sexbias.bf.6  < 1/threshold, "MB", "UB"))
+  df$sexbias.7  <- ifelse(df$sexbias.bf.7  > threshold, "FB", ifelse(df$sexbias.bf.7  < 1/threshold, "MB", "UB"))
+  df$sexbias.8  <- ifelse(df$sexbias.bf.8  > threshold, "FB", ifelse(df$sexbias.bf.8  < 1/threshold, "MB", "UB"))
+  df$sexbias.9  <- ifelse(df$sexbias.bf.9  > threshold, "FB", ifelse(df$sexbias.bf.9  < 1/threshold, "MB", "UB"))
+  df$sexbias.10 <- ifelse(df$sexbias.bf.10 > threshold, "FB", ifelse(df$sexbias.bf.10 < 1/threshold, "MB", "UB"))
   
   return(df)
 }
@@ -995,7 +995,11 @@ find_changes <- function(df, ref_table = branch_table) {
 body_bias_changes_list <- find_changes(body_bias)
 
 body_bias_changes <- as.data.frame.matrix(table(body_bias_changes_list$node, body_bias_changes_list$change))
-nr_cols <- ncol(body_bias_changes)
+for (i in c("FBUB", "MBUB", "UBFB", "UBMB", "FBMB", "MBFB")) {
+  if (is.null(body_bias_changes[[i]])) {
+    body_bias_changes[[i]] <- 0
+  }
+}
 body_bias_changes$node <- as.numeric(rownames(body_bias_changes))
 
 # ADD the total number of FB and MB
@@ -1012,7 +1016,7 @@ body_bias_changes$red_label <- paste0(body_bias_changes$FB, " (+", body_bias_cha
 body_bias_changes$blue_label <- paste0(body_bias_changes$MB, " (+", body_bias_changes$UBMB + body_bias_changes$FBMB, "/-", body_bias_changes$MBUB + body_bias_changes$MBFB, ")")
 
 body_bias_changes <- rbind(body_bias_changes, 
-                           c(rep(NA, nr_cols), 6, 
+                           c(rep(NA, 6), 6, 
                              sum(body_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "FB"),
                              sum(body_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "MB"),
                              sum(body_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "FB"),
@@ -1025,17 +1029,24 @@ p1 <- ggtree(phylo, linewidth = 1.25) + #+ coord_flip() + scale_x_reverse()
   theme( #legend.position = "none",
     plot.margin = margin(5, 30, 5, 5))
 p1 <- p1 %<+% body_bias_changes +
-  geom_text(aes(label = red_label),
-            color = "red", size = 8.5,
+  geom_label(aes(label = red_label),
+            color = "red", size = 8.5, fill = "grey",
             vjust = -0.6, hjust = 0.25) +
   geom_text(aes(label = blue_label),
             color = "blue", size = 8.5,
-            vjust = 1.2, hjust = 0.25)
+            vjust = 1.2, hjust = 0.25) +
+  labs(title = "Head") + 
+  theme(plot.title = element_text(size = 30, hjust = 0.05, face = "bold"))
 p1
 
 head_bias_changes_list <- find_changes(head_bias)
 
 head_bias_changes <- as.data.frame.matrix(table(head_bias_changes_list$node, head_bias_changes_list$change))
+for (i in c("FBUB", "MBUB", "UBFB", "UBMB", "FBMB", "MBFB")) {
+  if (is.null(head_bias_changes[[i]])) {
+    head_bias_changes[[i]] <- 0
+  }
+}
 head_bias_changes$node <- as.numeric(rownames(head_bias_changes))
 
 # ADD the total number of FB and MB
@@ -1048,11 +1059,11 @@ for (i in head_bias_changes$node) {
 head_bias_changes$FB <- FB
 head_bias_changes$MB <- MB
 
-head_bias_changes$red_label <- paste0(head_bias_changes$FB, " (+", head_bias_changes$UBFB, "/-", head_bias_changes$FBUB, ")")
-head_bias_changes$blue_label <- paste0(head_bias_changes$MB, " (+", head_bias_changes$UBMB, "/-", head_bias_changes$MBUB, ")")
+head_bias_changes$red_label <- paste0(head_bias_changes$FB, " (+", head_bias_changes$UBFB + head_bias_changes$MBFB, "/-", head_bias_changes$FBUB + head_bias_changes$FBMB, ")")
+head_bias_changes$blue_label <- paste0(head_bias_changes$MB, " (+", head_bias_changes$UBMB + head_bias_changes$FBMB, "/-", head_bias_changes$MBUB + head_bias_changes$MBFB, ")")
 
 head_bias_changes <- rbind(head_bias_changes, 
-                           c(NA, NA, NA, NA, 6, 
+                           c(rep(NA, 6), 6, 
                              sum(head_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "FB"),
                              sum(head_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "MB"),
                              sum(head_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "FB"),
@@ -1070,11 +1081,13 @@ p2 <- p2 %<+% head_bias_changes +
             vjust = -0.6, hjust = 0.25) +
   geom_text(aes(label = blue_label),
             color = "blue", size = 8.5,
-            vjust = 1.2, hjust = 0.25)
+            vjust = 1.2, hjust = 0.25) +
+  labs(title = "Body") + 
+  theme(plot.title = element_text(size = 30, hjust = 0.05, face = "bold"))
 p2
 
-loss_gain <- ggarrange(p2, p1, ncol = 2, nrow = 1, labels = c("Head", "Body"), font.label = list(size = 36))
-ggsave("results/Rplot/SBturnover_1408.pdf", loss_gain, width = 30, height = 11)
+loss_gain <- p1 | p2
+ggsave("results/Rplot/SBturnover_bf10_3110.pdf", loss_gain, width = 30, height = 11)
 
 # sex bias switch only
 p3 <- ggtree(phylo, linewidth = 1.25) + #+ coord_flip() + scale_x_reverse()
@@ -1092,7 +1105,7 @@ p3 <- p3 %<+% body_bias_changes +
 p3
 ggsave("results/Rplot/SBswitch_0409.pdf", p3, width = 18, height = 11)
 
-#
+### Connecting sex bias changes with shifts
 match_change_shift <- function(df_changes, df_femaleshift, df_maleshift, df_femaletheta, df_maletheta) {
 
   femaleshift <- df_femaleshift[match(df_changes$Orth, df_femaleshift$Orth), ]
@@ -1124,65 +1137,75 @@ match_change_shift <- function(df_changes, df_femaleshift, df_maleshift, df_fema
 }
 
 body_bias_changes_shift <- match_change_shift(body_bias_changes_list, branchshift_BF, branchshift_BM, BF, BM)
-write.csv(body_bias_changes_shift, file = "results/R/OUbs_v2/bias_optshift_body.csv", row.names = F)
+write.csv(body_bias_changes_shift, file = "results/R/OUbs_v2/bias_optshift_body_bf10.csv", row.names = F)
 
 body_bias_changes_shift$cat <- case_when(
-  body_bias_changes_shift$femaleshift == "no" & body_bias_changes_shift$maleshift == "no" ~ "no",
-  str_starts(body_bias_changes_shift$femaleshift, "up") & body_bias_changes_shift$maleshift == "no" ~ "female upshift",
-  str_starts(body_bias_changes_shift$femaleshift, "down") & body_bias_changes_shift$maleshift == "no" ~ "female downshift",
-  str_starts(body_bias_changes_shift$maleshift, "up") & body_bias_changes_shift$femaleshift == "no" ~ "male upshift",
-  str_starts(body_bias_changes_shift$maleshift, "down") & body_bias_changes_shift$femaleshift == "no" ~ "male downshift",
-  str_starts(body_bias_changes_shift$maleshift, "up") & str_starts(body_bias_changes_shift$femaleshift, "up") ~ "concordant upshift",
-  str_starts(body_bias_changes_shift$maleshift, "down") & str_starts(body_bias_changes_shift$femaleshift, "down") ~ "concordant downshift",
+  # body_bias_changes_shift$femaleshift == "no" & body_bias_changes_shift$maleshift == "no" ~ "no",
+  # str_starts(body_bias_changes_shift$femaleshift, "up") & body_bias_changes_shift$maleshift == "no" ~ "female upshift",
+  # str_starts(body_bias_changes_shift$femaleshift, "down") & body_bias_changes_shift$maleshift == "no" ~ "female downshift",
+  # str_starts(body_bias_changes_shift$maleshift, "up") & body_bias_changes_shift$femaleshift == "no" ~ "male upshift",
+  # str_starts(body_bias_changes_shift$maleshift, "down") & body_bias_changes_shift$femaleshift == "no" ~ "male downshift",
+  # str_starts(body_bias_changes_shift$maleshift, "up") & str_starts(body_bias_changes_shift$femaleshift, "up") ~ "concordant upshift",
+  # str_starts(body_bias_changes_shift$maleshift, "down") & str_starts(body_bias_changes_shift$femaleshift, "down") ~ "concordant downshift",
   # xor(body_bias_changes_shift$femaleshift == "no", body_bias_changes_shift$maleshift == "no") ~ "one_shift",
   # (str_starts(body_bias_changes_shift$maleshift, "up") & str_starts(body_bias_changes_shift$femaleshift, "up")) |
   # (str_starts(body_bias_changes_shift$maleshift, "down") & str_starts(body_bias_changes_shift$femaleshift, "down")) ~ "concordant",
-  (str_starts(body_bias_changes_shift$femaleshift, "up") & str_starts(body_bias_changes_shift$maleshift, "down")) |
-    (str_starts(body_bias_changes_shift$femaleshift, "down") & str_starts(body_bias_changes_shift$maleshift, "up")) ~ "opposing"
+  # (str_starts(body_bias_changes_shift$femaleshift, "up") & str_starts(body_bias_changes_shift$maleshift, "down")) |
+  #   (str_starts(body_bias_changes_shift$femaleshift, "down") & str_starts(body_bias_changes_shift$maleshift, "up")) ~ "opposing",
+  (body_bias_changes_shift$femaleshift != "up2" & body_bias_changes_shift$femaleshift != "down2" & body_bias_changes_shift$maleshift %in% c("up2", "down2")) |
+    (body_bias_changes_shift$maleshift != "up2" & body_bias_changes_shift$maleshift != "down2" & body_bias_changes_shift$femaleshift %in% c("up2", "down2")) ~ "one_shift",
+  (body_bias_changes_shift$maleshift == "up2" & body_bias_changes_shift$femaleshift == "up2") |
+    (body_bias_changes_shift$maleshift == "down2" & body_bias_changes_shift$femaleshift == "down2") ~ "concordant",
+  (body_bias_changes_shift$femaleshift == "up2" & body_bias_changes_shift$maleshift == "down2") |
+    (body_bias_changes_shift$femaleshift == "down2" & body_bias_changes_shift$maleshift == "up2") ~ "opposing",
+  .default = "no"
 )
 body_bias_changes_shift$cat <- factor(body_bias_changes_shift$cat,
-                            levels = c("no", "female upshift", "female downshift", "male upshift", "male downshift", "concordant upshift", "concordant downshift", "opposing"))
+                                      levels = c("no", "one_shift", "concordant", "opposing"))
 body_bias_changes_shift <- body_bias_changes_shift[order(body_bias_changes_shift$cat),]
 
 head_bias_changes_shift <- match_change_shift(head_bias_changes_list, branchshift_HF, branchshift_HM, HF, HM)
-write.csv(head_bias_changes_shift, file = "results/R/OUbs_v2/bias_optshift_head.csv", row.names = F)
+write.csv(head_bias_changes_shift, file = "results/R/OUbs_v2/bias_optshift_head_bf10.csv", row.names = F)
 
 head_bias_changes_shift$cat <- case_when(
-  head_bias_changes_shift$femaleshift == "no" & head_bias_changes_shift$maleshift == "no" ~ "no",
-  str_starts(head_bias_changes_shift$femaleshift, "up") & head_bias_changes_shift$maleshift == "no" ~ "female upshift",
-  str_starts(head_bias_changes_shift$femaleshift, "down") & head_bias_changes_shift$maleshift == "no" ~ "female downshift",
-  str_starts(head_bias_changes_shift$maleshift, "up") & head_bias_changes_shift$femaleshift == "no" ~ "male upshift",
-  str_starts(head_bias_changes_shift$maleshift, "down") & head_bias_changes_shift$femaleshift == "no" ~ "male downshift",
-  str_starts(head_bias_changes_shift$maleshift, "up") & str_starts(head_bias_changes_shift$femaleshift, "up") ~ "concordant upshift",
-  str_starts(head_bias_changes_shift$maleshift, "down") & str_starts(head_bias_changes_shift$femaleshift, "down") ~ "concordant downshift",
+  # head_bias_changes_shift$femaleshift == "no" & head_bias_changes_shift$maleshift == "no" ~ "no",
+  # str_starts(head_bias_changes_shift$femaleshift, "up") & head_bias_changes_shift$maleshift == "no" ~ "female upshift",
+  # str_starts(head_bias_changes_shift$femaleshift, "down") & head_bias_changes_shift$maleshift == "no" ~ "female downshift",
+  # str_starts(head_bias_changes_shift$maleshift, "up") & head_bias_changes_shift$femaleshift == "no" ~ "male upshift",
+  # str_starts(head_bias_changes_shift$maleshift, "down") & head_bias_changes_shift$femaleshift == "no" ~ "male downshift",
+  # str_starts(head_bias_changes_shift$maleshift, "up") & str_starts(head_bias_changes_shift$femaleshift, "up") ~ "concordant upshift",
+  # str_starts(head_bias_changes_shift$maleshift, "down") & str_starts(head_bias_changes_shift$femaleshift, "down") ~ "concordant downshift",
   # xor(head_bias_changes_shift$femaleshift == "no", head_bias_changes_shift$maleshift == "no") ~ "one_shift",
   # (str_starts(head_bias_changes_shift$maleshift, "up") & str_starts(head_bias_changes_shift$femaleshift, "up")) |
   # (str_starts(head_bias_changes_shift$maleshift, "down") & str_starts(head_bias_changes_shift$femaleshift, "down")) ~ "concordant",
-  (str_starts(head_bias_changes_shift$femaleshift, "up") & str_starts(head_bias_changes_shift$maleshift, "down")) |
-    (str_starts(head_bias_changes_shift$femaleshift, "down") & str_starts(head_bias_changes_shift$maleshift, "up")) ~ "opposing"
+  # (str_starts(head_bias_changes_shift$femaleshift, "up") & str_starts(head_bias_changes_shift$maleshift, "down")) |
+  #   (str_starts(head_bias_changes_shift$femaleshift, "down") & str_starts(head_bias_changes_shift$maleshift, "up")) ~ "opposing",
+  (head_bias_changes_shift$femaleshift != "up2" & head_bias_changes_shift$femaleshift != "down2" & head_bias_changes_shift$maleshift %in% c("up2", "down2")) |
+    (head_bias_changes_shift$maleshift != "up2" & head_bias_changes_shift$maleshift != "down2" & head_bias_changes_shift$femaleshift %in% c("up2", "down2")) ~ "one_shift",
+  (head_bias_changes_shift$maleshift == "up2" & head_bias_changes_shift$femaleshift == "up2") |
+    (head_bias_changes_shift$maleshift == "down2" & head_bias_changes_shift$femaleshift == "down2") ~ "concordant",
+  (head_bias_changes_shift$femaleshift == "up2" & head_bias_changes_shift$maleshift == "down2") |
+    (head_bias_changes_shift$femaleshift == "down2" & head_bias_changes_shift$maleshift == "up2") ~ "opposing",
+  .default = "no"
 )
 head_bias_changes_shift$cat <- factor(head_bias_changes_shift$cat,
-                                      levels = c("no", "female upshift", "female downshift", "male upshift", "male downshift", "concordant upshift", "concordant downshift", "opposing"))
-# head_bias_changes_shift <- head_bias_changes_shift[order(head_bias_changes_shift$cat),]
+                                      levels = c("no", "one_shift", "concordant", "opposing"))
+head_bias_changes_shift <- head_bias_changes_shift[order(head_bias_changes_shift$cat),]
 
 # plotting
 SB_quadrant <- function(df, sex_bias_changes) {
   ggplot() + 
     geom_vline(xintercept = 0, linewidth = 0.8, color = "grey", linetype = "dashed") +
     geom_hline(yintercept = 0, linewidth = 0.8, color = "grey", linetype = "dashed") +
-    geom_point(data = subset(df, change == sex_bias_changes),
-               aes(x = femaletheta, y = maletheta, color = cat), size = 2.5, alpha = 0.75, show.legend = TRUE) +
-    scale_color_manual(values = c(
-      "female upshift" = "#762A83",
-      "female downshift" = "#AF8DC3",
-      "male upshift" = "#2166AC",
-      "male downshift" = "#67A9CF",
-      "concordant upshift" = "#1A9850",
-      "concordant downshift" = "#66BD63", "opposing" = "#D73027"
-    ),
-    limits = c("female upshift", "female downshift", "male upshift", "male downshift", "concordant upshift", "concordant downshift", "opposing"),
+    geom_point(data = subset(df, change %in% sex_bias_changes),
+               aes(x = femaletheta, y = maletheta, color = cat), size = 4, alpha = 0.7, shape = 18, show.legend = TRUE) +
+    scale_color_manual(values = c("one_shift" = "#89E7CD", "concordant" = "#007B59", "opposing" = "#D55E00"),
+                       labels = c("one_shift" = "shift in one sex",
+                                  "concordant" = "concordant shift",
+                                  "opposing" = "opposing shift"),
+                       limits = c("one_shift", "concordant", "opposing"),
     drop = FALSE) +
-    labs(x = expression(Delta*theta[female]), y = expression(Delta*theta[male]), color = "Shift") +
+    labs(x = expression(Delta*theta[female]), y = expression(Delta*theta[male]), color = "Shift (BF > 10)") +
     scale_x_continuous(limits = c(-2.2,2.2), breaks = seq(-2, 2, 1)) +
     scale_y_continuous(limits = c(-2.2,2.2), breaks = seq(-2, 2, 1)) +
     coord_equal() +
@@ -1201,27 +1224,47 @@ SB_quadrant <- function(df, sex_bias_changes) {
     )
 }
 
-FB_gain_body <- SB_quadrant(body_bias_changes_shift, "UBFB")
-FB_loss_body <- SB_quadrant(body_bias_changes_shift, "FBUB")
-MB_gain_body <- SB_quadrant(body_bias_changes_shift, "UBMB")
-MB_loss_body <- SB_quadrant(body_bias_changes_shift, "MBUB")
+FB_gain_head <- SB_quadrant(head_bias_changes_shift, "UBFB") + labs(title = "A") + theme(plot.title = element_text(size = 24, face = "bold"))
+FB_loss_head <- SB_quadrant(head_bias_changes_shift, "FBUB") + labs(title = "B") + theme(plot.title = element_text(size = 24, face = "bold"))
+MB_gain_head <- SB_quadrant(head_bias_changes_shift, "UBMB") + labs(title = "E") + theme(plot.title = element_text(size = 24, face = "bold"))
+MB_loss_head <- SB_quadrant(head_bias_changes_shift, "MBUB") + labs(title = "F") + theme(plot.title = element_text(size = 24, face = "bold"))
 
-fig_bias_shift_body <- ggarrange(FB_gain_body, FB_loss_body, MB_gain_body, MB_loss_body,
-                                 nrow = 2, ncol = 2,
-                                 labels = c("A", "B", "C", "D"),
-                                 font.label = list(size = 36, face = "bold"), common.legend = TRUE, legend = "bottom")
-ggsave(filename = "results/Rplot/bias_shift_body_0810.pdf", fig_bias_shift_body, width = 18, height = 18)
+FB_gain_body <- SB_quadrant(body_bias_changes_shift, "UBFB") + labs(title = "C") + theme(plot.title = element_text(size = 24, face = "bold"))
+FB_loss_body <- SB_quadrant(body_bias_changes_shift, "FBUB") + labs(title = "D") + theme(plot.title = element_text(size = 24, face = "bold"))
+MB_gain_body <- SB_quadrant(body_bias_changes_shift, "UBMB") + labs(title = "G") + theme(plot.title = element_text(size = 24, face = "bold"))
+MB_loss_body <- SB_quadrant(body_bias_changes_shift, "MBUB") + labs(title = "H") + theme(plot.title = element_text(size = 24, face = "bold"))
 
-FB_gain_head <- SB_quadrant(head_bias_changes_shift, "UBFB")
-FB_loss_head <- SB_quadrant(head_bias_changes_shift, "FBUB")
-MB_gain_head <- SB_quadrant(head_bias_changes_shift, "UBMB")
-MB_loss_head <- SB_quadrant(head_bias_changes_shift, "MBUB")
 
-fig_bias_shift_head <- ggarrange(FB_gain_head, FB_loss_head, MB_gain_head, MB_loss_head,
-                                 nrow = 2, ncol = 2,
-                                 labels = c("A", "B", "C", "D"),
-                                 font.label = list(size = 36, face = "bold"), common.legend = TRUE, legend = "bottom")
-ggsave(filename = "results/Rplot/bias_shift_head_0810.pdf", fig_bias_shift_head, width = 18, height = 18)
+design <- "
+#1122
+#3456
+789AB
+CDEFG
+"
+texth <- ggplot() +  
+  annotate("text", x = 0, y = 0, label = "Head", size = 12, fontface = "bold", color = "black") +
+  theme_void() 
+textb <- ggplot() +  
+  annotate("text", x = 0, y = 0, label = "Body", size = 12, fontface = "bold", color = "black") +
+  theme_void()
+textg <- ggplot() +  
+  annotate("text", x = 0, y = 0, label = "Gains", size = 9, fontface = "bold", color = "black") +
+  theme_void()
+textl <- ggplot() +  
+  annotate("text", x = 0, y = 0, label = "Losses", size = 9, fontface = "bold", color = "black") +
+  theme_void()
+textf <- ggplot() +  
+  annotate("text", x = 0, y = 0, label = "Female\nbias", size = 10, fontface = "bold", color = "black") +
+  theme_void()
+textm <- ggplot() +  
+  annotate("text", x = 0, y = 0, label = "Male\nbias", size = 10, fontface = "bold", color = "black") +
+  theme_void()
+
+fig_bias_shift <- wrap_plots(texth, textb, textg, textl, textg, textl, textf, FB_gain_head, FB_loss_head, FB_gain_body, FB_loss_body, textm, MB_gain_head, MB_loss_head, MB_gain_body, MB_loss_body) +
+  plot_layout(design = design, guides = "collect", heights = c(0.2, 0.1, 1, 1), widths = c(0.3, 1, 1, 1, 1)) &
+  theme(legend.position = "bottom")
+          
+ggsave(filename = "results/Rplot/bias_shift_bf10_0111.pdf", fig_bias_shift, width = 24, height = 14)
 
 
 ggplot() + 
