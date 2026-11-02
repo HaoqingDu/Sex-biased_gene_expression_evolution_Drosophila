@@ -266,12 +266,12 @@ plot_theta <- function(body_df, head_df, path) {
     scale_color_manual(name = "Sex bias",
       values = c("red" = "red", "#FFB09C" = "red", "blue" = "blue", "lightblue" = "blue", "grey" = "grey"), 
                        breaks = c("red", "#FFB09C", "blue", "lightblue", "grey"),
-                       labels = c("red" = "\u2640 (BF>100)", "#FFB09C" = "\u2640 (BF>10)", "blue" = "\u2642 (BF>100)", "lightblue" = "\u2642 (BF>10)", "grey" = "ns"),
+                       labels = c("red" = "\u2640 (BF>10)", "#FFB09C" = "\u2640 (BF>3.2)", "blue" = "\u2642 (BF>10)", "lightblue" = "\u2642 (BF>3.2)", "grey" = "ns"),
                        drop = FALSE) +
     scale_fill_manual(name = "Sex bias",
       values = c("red" = "red", "#FFB09C" = "#FFB09C", "blue" = "blue", "lightblue" = "lightblue", "grey" = "grey"),
                        breaks = c("red", "#FFB09C", "blue", "lightblue", "grey"),
-                       labels = c("red" = "\u2640 (BF>100)", "#FFB09C" = "\u2640 (BF>10)", "blue" = "\u2642 (BF>100)", "lightblue" = "\u2642 (BF>10)", "grey" = "ns"),
+                       labels = c("red" = "\u2640 (BF>10)", "#FFB09C" = "\u2640 (BF>3.2)", "blue" = "\u2642 (BF>10)", "lightblue" = "\u2642 (BF>3.2)", "grey" = "ns"),
                        drop = FALSE) +
     guides(fill = guide_legend(override.aes = list(size = 6))) +
     theme(
@@ -571,7 +571,7 @@ fig1 <- (theta_combine / (jitter1 | jitter4 | jitter7))  +
   plot_layout(heights = c(1.6, 1), tag_level = "keep") +
   plot_annotation(tag_levels = 'A') & 
   theme(plot.tag = element_text(size = 32, face = "bold"))
-ggsave("results/Rplot/OU_theta_jitter_0111.pdf", fig1, width = 21, height = 18, device = cairo_pdf)
+ggsave("results/Rplot/OU_theta_jitter_0211.pdf", fig1, width = 21, height = 18, device = cairo_pdf)
 
 fig_sup <- ((jitter2 | jitter3) / 
               (jitter5 | jitter6) /
