@@ -1,6 +1,6 @@
 # Plottting branchshift analysis
 # Author Hdu
-# Latest update 01.11.2026
+# Latest update 03.11.2026
 
 rm(list = ls())
 
@@ -88,29 +88,27 @@ log_transform <- function(v) {
 }
 
 
-## Read files
-# Raw data
-exp_data <- read.csv2(file = "./data/Drosophila Heads and Bodies Expression/HeadsBodies_1to1_TPM.csv",
-                      sep = ",")
-
-# Extract and log-transform expression values from raw data
-# Remove unneccessary ID columns
-exp_data <- exp_data[,-(1:10)]
-
-rownames(exp_data) <- exp_data[,1] # change rownames
-exp_data <- exp_data[,-1]
-
-samples.id <- colnames(exp_data)
-# head(samples.id)
-
-species <- substr(samples.id, start = 1, stop = 4)
-sample.list <- strsplit(samples.id, "_")
-sexhb <- matrix(unlist(sample.list), nrow = length(sample.list), byrow = T)[,2]
-hb <- substr(sexhb, 1, 1)
-sex <- substr(sexhb, 2, 2)
-
 jitter_df <- function(orthogroup_id, cat) {
   
+  # Raw data
+  exp_data <- read.csv2(file = "./data/Drosophila Heads and Bodies Expression/HeadsBodies_1to1_TPM.csv",
+                        sep = ",")
+  
+  # Extract and log-transform expression values from raw data
+  # Remove unneccessary ID columns
+  exp_data <- exp_data[,-(1:10)]
+  
+  rownames(exp_data) <- exp_data[,1] # change rownames
+  exp_data <- exp_data[,-1]
+  
+  samples.id <- colnames(exp_data)
+  # head(samples.id)
+  
+  species <- substr(samples.id, start = 1, stop = 4)
+  sample.list <- strsplit(samples.id, "_")
+  sexhb <- matrix(unlist(sample.list), nrow = length(sample.list), byrow = T)[,2]
+  hb <- substr(sexhb, 1, 1)
+  sex <- substr(sexhb, 2, 2)
   raw_values <- as.numeric(exp_data[rownames(exp_data) == orthogroup_id, hb == cat])
   log_values <- log_transform(raw_values)
   
@@ -261,7 +259,7 @@ plot_theta_jitter <- function(orth, cat) {
       axis.text.y = element_blank(),
       axis.title.y = element_blank(),
       axis.line.x = element_line(color = "black", linewidth = 0.8),
-      axis.text.x = element_text(size = 20),
+      axis.text.x = element_text(size = 24),
       axis.title.x = element_text(size = 24, face = "bold"),
       legend.position = "none", #c(0.85, 0.85),
       legend.text = element_text(size = 24),
@@ -285,7 +283,8 @@ plot_theta_jitter <- function(orth, cat) {
   p_f <- p_f %<+% theta_f +
     geom_tree(aes(color=theta), size = 2.5) +
     scale_color_gradient2(low = "#E8EC83", mid = "#59DDD1", high = "#142588",
-                          limits = range, midpoint = mean(range)) +
+                          limits = range, midpoint = mean(range),
+                          name = expression("Optimum (" * log[2] * TPM * ")")) +
     geom_tiplab(size = 12, angle = 270, vjust = - 0.3, hjust = 0.5) +
     new_scale_color() +
     geom_point(
@@ -314,7 +313,8 @@ plot_theta_jitter <- function(orth, cat) {
   p_m <- p_m %<+% theta_m +
     geom_tree(aes(color=theta), size = 2.5) +
     scale_color_gradient2(low = "#E8EC83", mid = "#59DDD1", high = "#142588",
-                          limits = range, midpoint = mean(range)) +
+                          limits = range, midpoint = mean(range),
+                          name = expression("Optimum (" * log[2] * TPM * ")")) +
     geom_tiplab(size = 12, angle = 270, vjust = 1.3, hjust = 0.5) +
     new_scale_color() +
     geom_point(
@@ -339,9 +339,10 @@ plot_theta_jitter <- function(orth, cat) {
   
 }
 
-for (orth in c(4992, 21426, 21650, 30960, 8544, 13010, 
+for (orth in c(13010
+  # 4992, 21426, 21650, 30960, 8544, 13010, 
                # 11736, 
-               7934, 28285, 28420, 30024
+               # 7934, 28285, 28420, 30024
   # 30429,
   #              10019, 10023, 10032, 10049, 10058, 10066,
   #              10069, 10082, 10133, 10134, 10138, 10141,
@@ -369,10 +370,10 @@ for (orth in c(4992, 21426, 21650, 30960, 8544, 13010,
     theme_void() +
     coord_fixed()
   
-  final_plot <- (Head | H_tj) / (Body | B_tj)
+  final_plot <- (Head | H_tj) / (Body | B_tj) + plot_layout(guides = "collect")
   
   filepath <- paste0("results/Rplot/OUbs_v2/orth_", orth, "_1210.pdf")
-  ggsave(filepath, final_plot, width = 40, height = 25, device = cairo_pdf)
+  ggsave(filepath, final_plot, width = 40, height = 24, device = cairo_pdf)
 }
 
 # plot_theta_jitter(10070, "BF")
@@ -670,6 +671,66 @@ euler <- wrap_plots(all_plots) +
 
 ggsave("./results/Rplot/euler_OUbs2_bf3.2_3010.pdf", euler, width = 20, height = 25, bg = "white")
 
+### Correlation between nr. shifts and branch lengths
+nshift_b <- c()
+nshift_h <- c()
+bl <- c()
+for (i in 1:9) {
+ nshift_b <- c(nshift_b, sum(branchshift_BF[[paste0("shift.", branch_table$rev_branch[i], ".")]] %in% c("up2", "down2")) +
+   sum(branchshift_BM[[paste0("shift.", branch_table$rev_branch[i], ".")]] %in% c("up2", "down2")))
+ nshift_h <- c(nshift_h, sum(branchshift_HF[[paste0("shift.", branch_table$rev_branch[i], ".")]] %in% c("up2", "down2")) +
+                 sum(branchshift_HM[[paste0("shift.", branch_table$rev_branch[i], ".")]] %in% c("up2", "down2")))
+ bl <- c(bl, phylo$edge.length[phylo$edge[,2] == branch_table$r_branch[i]])
+}
+
+shift_bl <- data.frame(
+  nshift_b, nshift_h, bl
+)
+# r2 <- round(summary(lm(nshift ~ bl, data = shift_bl))$r.squared, 4)
+r2 <- round(summary(lm(nshift_h ~ bl, data = shift_bl[-9,]))$r.squared, 4)
+
+cor_h <- ggplot(data = shift_bl[-9,], aes(x = bl, y = nshift_h)) +
+  geom_smooth(method = "lm", color = "black", linetype = "dashed", se = TRUE) +
+  geom_point(size = 5, shape = 17, color = "#124559") +
+  annotate("point", x = shift_bl$bl[9], y = shift_bl$nshift_h[9], color = "#aec3b0", size = 5, shape = 17) +
+  annotate("text", x = 35, y = 0, 
+           label = paste0("R^2 == ", r2), size = 9, fontface = "bold", parse = TRUE) +
+  coord_cartesian(ylim = c(0, 250)) +
+  theme_minimal() +
+  labs(title = "Head") +
+  theme(
+    panel.grid.major = element_blank(),  # Remove major gridlines
+    panel.grid.minor = element_blank(),  # Remove minor gridlines
+    panel.background = element_blank(),
+    axis.line = element_line(color = "black"),  # Keep axis lines
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
+    plot.title = element_text(size = 24, hjust = 0.5, face = "bold")
+  )
+
+r2 <- round(summary(lm(nshift_b ~ bl, data = shift_bl[-9,]))$r.squared, 4)
+
+cor_b <- ggplot(data = shift_bl[-9,], aes(x = bl, y = nshift_b)) +
+  geom_smooth(method = "lm", color = "black", linetype = "dashed", se = TRUE) +
+  geom_point(size = 5, shape = 17, color = "#124559") +
+  annotate("point", x = shift_bl$bl[9], y = shift_bl$nshift_b[9], color = "#aec3b0", size = 5, shape = 17) +
+  annotate("text", x = 35, y = 0, 
+           label = paste0("R^2 == ", r2), size = 9, fontface = "bold", parse = TRUE) +
+  coord_cartesian(ylim = c(0, 250)) +
+  theme_minimal() +
+  labs(title = "Body") +
+  theme(
+    panel.grid.major = element_blank(),  # Remove major gridlines
+    panel.grid.minor = element_blank(),  # Remove minor gridlines
+    panel.background = element_blank(),
+    axis.line = element_line(color = "black"),  # Keep axis lines
+    axis.title = element_text(size = 20),
+    axis.text = element_text(size = 20),
+    plot.title = element_text(size = 24, hjust = 0.5, face = "bold")
+  )
+
+plot_cor <- (cor_h | cor_b) + plot_layout(axis_titles = "collect") & labs(x = "Branch length", y = "No. of shifts")
+ggsave("results/Rplot/nshift_bl_0211.pdf", plot_cor, width = 20, height = 11)
 
 # # Percentage of concordant and opposing shifts
 # percent_table_head <- do.call(rbind, lapply(branch_table$rev_branch[1:9], function(branch) {
@@ -1021,6 +1082,11 @@ body_bias_changes <- rbind(body_bias_changes,
                              sum(body_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "MB"),
                              sum(body_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "FB"),
                              sum(body_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "MB")))
+body_bias_changes$combined_label <- paste0(
+  "<span style='color:red;'>", body_bias_changes$red_label, "</span><br>",
+  "<span style='color:blue;'>", body_bias_changes$blue_label, "</span>"
+)
+body_bias_changes$nudge <- c(-1.2, -1.2, -6.3, -13.9, -20.2, -3.4, -6.3, -7.6, -5.1, -23.7)
 
 phylo <- read.nexus(file = "data/phylogeny/Drosophila_rooted_codon_strict_MAP.tre", )
 p1 <- ggtree(phylo, linewidth = 1.25) + #+ coord_flip() + scale_x_reverse()
@@ -1029,13 +1095,16 @@ p1 <- ggtree(phylo, linewidth = 1.25) + #+ coord_flip() + scale_x_reverse()
   theme( #legend.position = "none",
     plot.margin = margin(5, 30, 5, 5))
 p1 <- p1 %<+% body_bias_changes +
-  geom_label(aes(label = red_label),
-            color = "red", size = 8.5, fill = "grey",
-            vjust = -0.6, hjust = 0.25) +
-  geom_text(aes(label = blue_label),
-            color = "blue", size = 8.5,
-            vjust = 1.2, hjust = 0.25) +
-  labs(title = "Head") + 
+  geom_richtext(
+    aes(label = combined_label, x = x + nudge),
+    size = 8.5,
+    fill = "grey90",            # Keeps your grey background box
+    label.color = "grey75",         # Removes the outer border outline if unwanted (or set to a color)
+    alpha = 0.8,
+    vjust = 0.5,              # Centers the combined block
+    hjust = 0.5
+  ) +
+  labs(title = "Body") + 
   theme(plot.title = element_text(size = 30, hjust = 0.05, face = "bold"))
 p1
 
@@ -1068,6 +1137,11 @@ head_bias_changes <- rbind(head_bias_changes,
                              sum(head_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "MB"),
                              sum(head_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "FB"),
                              sum(head_bias[[paste0("sexbias.", branch_table$rev_branch[branch_table$r_branch == 6])]] == "MB")))
+head_bias_changes$combined_label <- paste0(
+  "<span style='color:red;'>", head_bias_changes$red_label, "</span><br>",
+  "<span style='color:blue;'>", head_bias_changes$blue_label, "</span>"
+)
+head_bias_changes$nudge <- c(-1.2, -1.2, -6.3, -13.9, -20.2, -3.4, -6.3, -7.6, -5.1, -23.7)
 
 # phylo <- read.nexus(file = "data/phylogeny/Drosophila_rooted_codon_strict_MAP.tre", )
 p2 <- ggtree(phylo, linewidth = 1.25) + #+ coord_flip() + scale_x_reverse()
@@ -1076,18 +1150,21 @@ p2 <- ggtree(phylo, linewidth = 1.25) + #+ coord_flip() + scale_x_reverse()
   theme( #legend.position = "none",
     plot.margin = margin(5, 30, 5, 5))
 p2 <- p2 %<+% head_bias_changes +
-  geom_text(aes(label = red_label),
-            color = "red", size = 8.5,
-            vjust = -0.6, hjust = 0.25) +
-  geom_text(aes(label = blue_label),
-            color = "blue", size = 8.5,
-            vjust = 1.2, hjust = 0.25) +
-  labs(title = "Body") + 
+  geom_richtext(
+    aes(label = combined_label, x = x + nudge),
+    size = 8.5,
+    fill = "grey90",            # Keeps your grey background box
+    label.color = "grey75",         # Removes the outer border outline if unwanted (or set to a color)
+    alpha = 0.8,
+    vjust = 0.5,              # Centers the combined block
+    hjust = 0.5
+  ) +
+  labs(title = "Head") + 
   theme(plot.title = element_text(size = 30, hjust = 0.05, face = "bold"))
 p2
 
-loss_gain <- p1 | p2
-ggsave("results/Rplot/SBturnover_bf10_3110.pdf", loss_gain, width = 30, height = 11)
+loss_gain <- p2 | p1
+ggsave("results/Rplot/SBtree_bf10_0311.pdf", loss_gain, width = 30, height = 11)
 
 # sex bias switch only
 p3 <- ggtree(phylo, linewidth = 1.25) + #+ coord_flip() + scale_x_reverse()
