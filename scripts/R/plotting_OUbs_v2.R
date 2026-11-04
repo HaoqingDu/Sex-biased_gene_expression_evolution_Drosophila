@@ -1,6 +1,6 @@
 # Plottting branchshift analysis
 # Author Hdu
-# Latest update 03.11.2026
+# Latest update 04.11.2026
 
 rm(list = ls())
 
@@ -15,14 +15,15 @@ library(ggplot2)
 library(ggplotify)
 library(ggforce)
 library(ggnewscale)
-library(ggridges)
+# library(ggridges)
+library(ggtext)
 library(cowplot)
 library(patchwork)
 library(ggtree)
 library(ape)
 
-library(aplot)
-options("aplot_guides" = "keep")
+# library(aplot)
+# options("aplot_guides" = "keep")
 
 library(dplyr)
 library(stringr)
@@ -211,6 +212,8 @@ plot_theta_jitter <- function(orth, cat) {
   theta_data_f <- data.frame(cbind(theta_data_f, sps))
   theta_data_f <- merge(theta_data_f, tree_y,
                         by.x = "sps", by.y = "label")
+  theta_data_f$nudge <- 0.2
+  theta_data_f$sex <- "F"
   statvar_f <- ts_f[[2]]
   theta_data_f$min <- theta_data_f$theta - statvar_f
   theta_data_f$max <- theta_data_f$theta + statvar_f
@@ -222,14 +225,17 @@ plot_theta_jitter <- function(orth, cat) {
   theta_data_m <- data.frame(cbind(theta_data_m, sps))
   theta_data_m <- merge(theta_data_m, tree_y,
                         by.x = "sps", by.y = "label")
+  theta_data_m$nudge <-  -0.2
+  theta_data_m$sex <- "M"
   statvar_m <- ts_m[[2]]
   theta_data_m$min <- theta_data_m$theta - statvar_m
   theta_data_m$max <- theta_data_m$theta + statvar_m
   
+  theta_data <- rbind(theta_data_f, theta_data_m)
+  
   jitter <- ggplot(data = jitter_data, aes(x = log_expression, y = y_sex, color = sex)) +
     geom_jitter(width = 0, size = 0, alpha = 0, shape = 16) + # fake plotting to fix the aes
-    geom_errorbarh(data = theta_data_f,aes(xmin = min, xmax = max, y = y + 0.2), height = 0, color = "grey70", alpha = 0.4, linewidth = 25, inherit.aes = FALSE) +
-    geom_errorbarh(data = theta_data_m,aes(xmin = min, xmax = max, y = y - 0.2), height = 0, color = "grey70", alpha = 0.4, linewidth = 25, inherit.aes = FALSE) +
+    geom_rect(data = theta_data, aes(xmin = min, xmax = max, ymin = y + nudge - 0.2, ymax = y + nudge + 0.2), color = NA, fill = "grey70", alpha = 0.4, inherit.aes = FALSE) + 
     geom_jitter(width = 0, size = 7, alpha = 0.4, height = 0.15, aes(shape = "Individual")) +
     geom_point(
       data = mean_data,
@@ -237,8 +243,9 @@ plot_theta_jitter <- function(orth, cat) {
       size = 10
       # shape = 18
     ) +
-    geom_point(data = theta_data_f, aes(x = as.numeric(theta), y = y, shape = "Estimated optimum"), size = 7, color = "red", stroke = 2.5, position = position_nudge(y = 0.1)) +
-    geom_point(data = theta_data_m, aes(x = as.numeric(theta), y = y, shape = "Estimated optimum"), size = 7, color = "blue", stroke = 2.5, position = position_nudge(y = -0.3)) +
+    # geom_point(data = theta_data_f, aes(x = as.numeric(theta), y = y, shape = "Estimated optimum"), size = 7, color = "red", stroke = 2.5, position = position_nudge(y = 0.1)) +
+    # geom_point(data = theta_data_m, aes(x = as.numeric(theta), y = y, shape = "Estimated optimum"), size = 7, color = "blue", stroke = 2.5, position = position_nudge(y = -0.3)) +
+    geom_point(data = theta_data, aes(x = as.numeric(theta), y = y + nudge - 0.1, color = sex, shape = "Estimated optimum"), size = 7, stroke = 2) +
     scale_shape_manual(
       name = "Point type",
       values = c(
@@ -246,10 +253,11 @@ plot_theta_jitter <- function(orth, cat) {
         "Mean" = 18,
         "Estimated optimum" = 5
       ),
-      labels = c("Individual" = "Strain", "Mean" = "Species mean", "Estimated optimum" = "Estimated optimum")
+      labels = c("Individual" = "Strain", "Mean" = "Species mean", "Estimated optimum" = "Optimum"),
+      breaks = c("Individual", "Mean", "Estimated optimum")
     ) +
     # scale_color_manual(values = c("#7E5072", "#AB5A74", "#E27E7E", "#EA9E79", "#E9B661", "#EB8126")) +
-    scale_color_manual(values = c("F" = "red", "M" = "blue"), labels = c("F" = expression("\u2640"), "M" = expression("\u2642"))) +
+    scale_color_manual(name = "Sex", values = c("F" = "red", "M" = "blue"), labels = c("F" = expression("\u2640"), "M" = expression("\u2642"))) +
     # scale_x_continuous(limits = range) +
     coord_cartesian(xlim = range) +
     labs(x = expression("Expression ("* log[2] * TPM * ")")) +
@@ -259,11 +267,11 @@ plot_theta_jitter <- function(orth, cat) {
       axis.text.y = element_blank(),
       axis.title.y = element_blank(),
       axis.line.x = element_line(color = "black", linewidth = 0.8),
-      axis.text.x = element_text(size = 24),
-      axis.title.x = element_text(size = 24, face = "bold"),
-      legend.position = "none", #c(0.85, 0.85),
-      legend.text = element_text(size = 24),
-      legend.title = element_text(size = 26)
+      axis.text.x = element_text(size = 28),
+      axis.title.x = element_text(size = 28, face = "bold"),
+      # legend.position = "none", #c(0.85, 0.85),
+      legend.text = element_text(size = 28),
+      legend.title = element_text(size = 28)
     )
   
   # jitter <- jitter +
@@ -285,7 +293,8 @@ plot_theta_jitter <- function(orth, cat) {
     scale_color_gradient2(low = "#E8EC83", mid = "#59DDD1", high = "#142588",
                           limits = range, midpoint = mean(range),
                           name = expression("Optimum (" * log[2] * TPM * ")")) +
-    geom_tiplab(size = 12, angle = 270, vjust = - 0.3, hjust = 0.5) +
+    geom_tiplab(size = 12, angle = 90, vjust = 1.2, hjust = 0.5, fontface = "italic") +
+    hexpand(0.1) +
     new_scale_color() +
     geom_point(
       data = shift_f,
@@ -298,8 +307,8 @@ plot_theta_jitter <- function(orth, cat) {
     scale_fill_manual(values = c("up2" = "green", "down2" = "red", "up1" = "#D7F6D5", "down1" = "#F6D3D3" )) + #
     guides(shape = "none", fill = "none", linetype = "none") +
     theme(legend.position = "none",
-          legend.text = element_text(size = 24),
-          legend.title = element_text(size = 26),
+          legend.text = element_text(size = 28),
+          legend.title = element_text(size = 28),
           legend.key.size = unit(1.2, "cm"))
   
   p_m <- ggtree(phylo) + labs(x = expression("Estimated optima & inferred shifts in \u2642")) + theme(axis.title.x = element_text(size = 28, face = "bold"))
@@ -314,8 +323,9 @@ plot_theta_jitter <- function(orth, cat) {
     geom_tree(aes(color=theta), size = 2.5) +
     scale_color_gradient2(low = "#E8EC83", mid = "#59DDD1", high = "#142588",
                           limits = range, midpoint = mean(range),
-                          name = expression("Optimum (" * log[2] * TPM * ")")) +
-    geom_tiplab(size = 12, angle = 270, vjust = 1.3, hjust = 0.5) +
+                          name = expression(atop("Optimum", "(" * log[2] * " TPM" * ")"))) +
+    geom_tiplab(size = 12, angle = 90, vjust = -0.7, hjust = 0.5, fontface = "italic") +
+    hexpand(0.1, direction = -1) +
     new_scale_color() +
     geom_point(
       data = shift_m,
@@ -328,8 +338,8 @@ plot_theta_jitter <- function(orth, cat) {
     scale_fill_manual(values = c("up2" = "green", "down2" = "red", "up1" = "#D7F6D5", "down1" = "#F6D3D3" )) + #
     guides(shape = "none", fill = "none", linetype = "none") +
     theme(legend.position = c(0.85, 0.85),
-          legend.text = element_text(size = 24),
-          legend.title = element_text(size = 26),
+          legend.text = element_text(size = 28),
+          legend.title = element_text(size = 28),
           legend.key.size = unit(1.2, "cm"))
   
   
@@ -339,46 +349,53 @@ plot_theta_jitter <- function(orth, cat) {
   
 }
 
-for (orth in c(13010
-  # 4992, 21426, 21650, 30960, 8544, 13010, 
-               # 11736, 
-               # 7934, 28285, 28420, 30024
-  # 30429,
-  #              10019, 10023, 10032, 10049, 10058, 10066,
-  #              10069, 10082, 10133, 10134, 10138, 10141,
-  #              10147, 10150, 10153, 10156, 10163, 10170,
-  #              10178, 10410
-               )) { # 10019, 10023, 10032, 10049, 10058, 10066,
-  # 10069, 10082, 10133, 10134, 10138, 10141,
-  # 10147, 10150, 10153, 10156, 10163, 10170,
-  # 10178, 10410
-  # intersect(intersect(branchshift_BF$Orth, branchshift_BM$Orth), intersect(branchshift_HF$Orth, branchshift_HM$Orth))[1:20]
-  
+plot_tj_combined <- function(orth, path){  
   H_tj <- plot_theta_jitter(orth, "H")
   B_tj <- plot_theta_jitter(orth, "B")
   
   # Build facet-style layout
   Body <- ggplot() +
     geom_rect(aes(xmin=0, xmax=0.1, ymin=0, ymax=1), fill="grey80") +
-    annotate("text", x = 0.1/2, y=0.5, label="Body", size=10, fontface="bold", angle = 90) +
+    annotate("text", x = 0.1/2, y=0.5, label="Body", size=12, fontface="bold", angle = 90) +
     theme_void()+
     coord_fixed()
   
   Head <- ggplot() +
     geom_rect(aes(xmin=0, xmax=0.1, ymin=0, ymax=1), fill="grey80") +
-    annotate("text", x=0.1/2, y=0.5, label="Head", size=10, fontface="bold", angle = 90) +
+    annotate("text", x=0.1/2, y=0.5, label="Head", size=12, fontface="bold", angle = 90) +
     theme_void() +
     coord_fixed()
   
-  final_plot <- (Head | H_tj) / (Body | B_tj) + plot_layout(guides = "collect")
+  exp_data <- read.csv2(file = "./data/Drosophila Heads and Bodies Expression/HeadsBodies_1to1_TPM.csv",
+                        sep = ",")
+  genename <- exp_data$GeneName_Flybase[exp_data$OMA_group == orth]
+  Name <- ggplot() +
+    annotate("text", x = 0, y = 0, label = genename, size = 13, fontface = "bold.italic", color = "grey25") +
+    theme_void() 
   
-  filepath <- paste0("results/Rplot/OUbs_v2/orth_", orth, "_1210.pdf")
-  ggsave(filepath, final_plot, width = 40, height = 24, device = cairo_pdf)
+  design <- "
+    1###
+    23#6
+    45#6
+  "
+  
+  final_plot <- wrap_plots(Name, Head, H_tj, Body, B_tj, guide_area()) +
+    plot_layout(design = design, widths = c(1, 9, 0.1, 1), heights = c(1, 10, 10), guides = "collect")
+  
+  if (is.na(path)) {
+    return(wrap_elements(final_plot))
+  } else {
+  ggsave(path, final_plot, width = 33, height = 22, device = cairo_pdf)
+    }
 }
 
-# plot_theta_jitter(10070, "BF")
-# ggsave("results/Rplot/orth10070_BF.pdf", width = 25, height = 15)
-
+for (o in c(
+  13010,
+  21426, 21650, 30960, 8544, 7934, 28285, 28420,
+  10023
+)) {
+  plot_tj_combined(o, paste0("results/Rplot/OUbs_v2/orth_", o, "_0411.pdf"))
+}
 
 
 ### Euler diagram ----
