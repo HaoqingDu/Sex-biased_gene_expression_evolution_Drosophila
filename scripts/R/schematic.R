@@ -1,6 +1,6 @@
 # Schematic figure
 # Author Hdu
-# Latest update 09.11.2026
+# Latest update 16.11.2026
 
 setwd("Documents/Drosophila/")
 
@@ -282,7 +282,7 @@ dummy3 <- dummy3 +
   annotate("text", x = 226, y = 0.85, label = "Optimum\nin sex 2", size = 8, angle = 0, color = "black", alpha = 0.4, fontface = "italic") +
   scale_x_continuous(limits = c(0, 250), expand = c(0.01, 0)) +
   scale_y_continuous(limits = c(0.6, 1.4)) +
-  labs(x = "Time", y = "Expression", title = "Conserved biased expression") +
+  labs(x = "Time", y = "Expression", title = "Conserved sex-biased expression") +
   theme_classic() +
   theme(
     axis.title =element_text(size = 24),
@@ -434,11 +434,11 @@ dummy6
 
 ### Some texts
 text1 <- ggplot() +
-  annotate("text", x = 0.1/2, y=0.5, label="OU with shared optimum", size=10, fontface="bold", angle = 0) +
+  annotate("text", x = 0.1/2, y=0.5, label="OU with a shared optimum", size=10, fontface="bold", angle = 0) +
   theme_void()
 
 text2 <- ggplot() +
-  annotate("text", x = 0.1/2, y=0.5, label="OU with optimum shift in one species", size=10, fontface="bold", angle = 0) +
+  annotate("text", x = 0.1/2, y=0.5, label="OU with a branch-specific shift in optimum", size=10, fontface="bold", angle = 0) +
   theme_void()
 
 model <- ggplot() +
@@ -466,4 +466,4 @@ layout_design <- "
   "
 final_plot <- wrap_plots(model, text1, text2, p, p_shift, gee, dummy1, dummy4, cmp, dummy2, dummy5, dummy3, dummy6, design = layout_design) +
   plot_layout(widths = c(0.05, 0.1, 0.05, 1, 0.05, 1), heights = c(0.05, 0.2, 0.5, 0.15, 1, 0.15, 1, 1))
-ggsave("results/Rplot/schematic_0911.pdf", final_plot, width = 32, height = 20)
+ggsave("results/Rplot/schematic_1611.pdf", final_plot, width = 32, height = 20)
