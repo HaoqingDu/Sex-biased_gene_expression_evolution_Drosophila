@@ -1,6 +1,6 @@
 # Plottting RevBayes output for Drosophila transcriptomics data
 # Author Hdu
-# Latest update 1.11.2026
+# Latest update 17.11.2026
 # Here we focus on the output from simple OU model with multi-samples
 
 rm(list = ls())
@@ -340,24 +340,14 @@ plot_theta <- function(body_df, head_df, path) {
   
   combined <- combined &
     labs(
-      x = expression("Estimated optima in \u2640 (" * log[2] * TPM * ")"),
-      y = expression("Estimated optima in \u2642 (" * log[2] * TPM * ")")
+      x = expression("Expression optima in \u2640 (" * log[2] * TPM * ")"),
+      y = expression("Expression optima in \u2642 (" * log[2] * TPM * ")")
     ) &
     theme(
       axis.title.x = element_text(size = 27, face = "bold", margin = margin(t = 15)),
       axis.title.y = element_text(size = 27, face = "bold", angle = 90, margin = margin(r = 15))
     )
-  #   ggarrange(
-  #   theta_h, theta_b,
-  #   # labels = c("A", "B"),
-  #   ncol = 2, nrow = 1,
-  #   common.legend = TRUE,
-  #   legend = "right"
-  # )
-  # 
-  # combined <- annotate_figure(combined, left = text_grob(expression("Estimated optima in \u2642 (" * log[2] * TPM * ")"), rot = 90, size = 27),
-  #                 bottom = text_grob(expression("Estimated optima in \u2640 (" * log[2] * TPM * ")"), size = 27))
-  
+
   if (is.na(path)) {
     return(wrap_elements(combined))
   } else {
@@ -549,13 +539,15 @@ jitter2 <- plot_jitter(19196, "H", notes = "BF > 10") # Yp2, in fig_sup
 jitter3 <- plot_jitter(19392, "H", notes = "BF > 10") # Yp3, in fig_sup
 # 20855 "B", 32343 "H", 4258 "B"
 
-jitter4 <- plot_jitter(4242, "B", notes = "BF > 3.2") # FB, BF >3.2
+# jitter4 <- plot_jitter(4242, "B", notes = "BF > 3.2") # FB, BF >3.2
+jitter4 <- plot_jitter(25619, "H", notes = "BF > 3.2") # FB, BF >3.2
 jitter5 <- plot_jitter(3823, "B", notes = "BF > 3.2") # MB, BF >3.2
 jitter6 <- plot_jitter(19702, "H", notes = "BF > 3.2")
 
-jitter7 <- plot_jitter(4285, "H", notes = "BF < 3.2") # NB
+jitter7 <- plot_jitter(20891, "B", notes = "BF < 3.2") # NB
 jitter8 <- plot_jitter(18316, "H", notes = "BF < 3.2") # NB
 jitter9 <- plot_jitter(8222, "B", notes = "BF < 3.2") # NB
+# 4285 "H"
 
 # missing data
 jitter10 <- plot_jitter(7653, "B", notes = "BF > 10")
@@ -571,7 +563,7 @@ fig1 <- (theta_combine / (jitter1 | jitter4 | jitter7))  +
   plot_layout(heights = c(1.6, 1), tag_level = "keep") +
   plot_annotation(tag_levels = 'A') & 
   theme(plot.tag = element_text(size = 32, face = "bold"))
-ggsave("results/Rplot/OU_theta_jitter_0211.pdf", fig1, width = 21, height = 18, device = cairo_pdf)
+ggsave("results/Rplot/OU_theta_jitter_1711.pdf", fig1, width = 21, height = 18, device = cairo_pdf)
 
 fig_sup <- ((jitter2 | jitter3) / 
               (jitter5 | jitter6) /
@@ -830,22 +822,22 @@ plot_hl <- function(body_df, head_df, path) {
     #          fill = "#FFFF70") +
     geom_point(data = subset(body_df, body_df$color_theta == "grey"),
                aes(x = BF/47.385908, y = BM/47.385908, color = color_theta, fill = color_theta),
-               size = 2.5, alpha = 0.4, shape = 21) +
+               size = 2.5, alpha = 0.6, shape = 24) +
     geom_point(data = subset(body_df, body_df$color_theta != "grey"),
                aes(x = BF/47.385908, y = BM/47.385908, color = color_theta, fill = color_theta),
-               size = 2.5, alpha = 0.4, shape = 21, show.legend = T) +
+               size = 2.5, alpha = 0.6, shape = 24, show.legend = T) +
     geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
     scale_x_continuous(breaks = seq(0.5, 3, 0.5), limits = c(0, 3.25), expand = c(0, 0)) +
     scale_y_continuous(breaks = seq(0.5, 3, 0.5), limits = c(0, 3.25), expand = c(0, 0)) +
     scale_color_manual(name = expression("Sex bias in " * theta),
                        values = c("red" = "red", "#FFB09C" = "red", "blue" = "blue", "lightblue" = "blue", "grey" = "grey"),
                        breaks = c("red", "#FFB09C", "blue", "lightblue", "grey"),
-                       labels = c("red" = "\u2640 (BF>100)", "#FFB09C" = "\u2640 (BF>10)", "blue" = "\u2642 (BF>100)", "lightblue" = "\u2642 (BF>10)", "grey" = "ns"),
+                       labels = c("red" = "\u2640 (BF>10)", "#FFB09C" = "\u2640 (BF>3.2)", "blue" = "\u2642 (BF>10)", "lightblue" = "\u2642 (BF>3.2)", "grey" = "ns"),
                        drop = FALSE) +
     scale_fill_manual(name = expression("Sex bias in " * theta),
                       values = c("red" = "red", "#FFB09C" = "#FFB09C", "blue" = "blue", "lightblue" = "lightblue", "grey" = "grey"),
                       breaks = c("red", "#FFB09C", "blue", "lightblue", "grey"),
-                      labels = c("red" = "\u2640 (BF>100)", "#FFB09C" = "\u2640 (BF>10)", "blue" = "\u2642 (BF>100)", "lightblue" = "\u2642 (BF>10)", "grey" = "ns"),
+                      labels = c("red" = "\u2640 (BF>10)", "#FFB09C" = "\u2640 (BF>3.2)", "blue" = "\u2642 (BF>10)", "lightblue" = "\u2642 (BF>3.2)", "grey" = "ns"),
                        drop = FALSE) +
     labs(title = "Body") +
     guides(fill = guide_legend(override.aes = list(size = 6))) +
@@ -872,22 +864,22 @@ plot_hl <- function(body_df, head_df, path) {
     #          fill = "#FFFF70") +
     geom_point(data = subset(head_df, head_df$color_theta == "grey"),
                aes(x = HF/47.385908, y = HM/47.385908, color = color_theta, fill = color_theta),
-               size = 2.5, alpha = 0.4, shape = 21) +
+               size = 2.5, alpha = 0.6, shape = 24) +
     geom_point(data = subset(head_df, head_df$color_theta != "grey"),
                aes(x = HF/47.385908, y = HM/47.385908, color = color_theta, fill = color_theta),
-               size = 2.5, alpha = 0.4, shape = 21, show.legend = T) +
+               size = 2.5, alpha = 0.6, shape = 24, show.legend = T) +
     geom_abline(intercept = 0, slope = 1, linetype = "dashed", color = "#404040", linewidth = 1.25) +
     scale_x_continuous(breaks = seq(0.5, 3, 0.5), limits = c(0, 3.25), expand = c(0, 0)) +
     scale_y_continuous(breaks = seq(0.5, 3, 0.5), limits = c(0, 3.25), expand = c(0, 0)) +
     scale_color_manual(name = expression("Sex bias in " * theta),
                        values = c("red" = "red", "#FFB09C" = "red", "blue" = "blue", "lightblue" = "blue", "grey" = "grey"),
                        breaks = c("red", "#FFB09C", "blue", "lightblue", "grey"),
-                       labels = c("red" = "\u2640 (BF>100)", "#FFB09C" = "\u2640 (BF>10)", "blue" = "\u2642 (BF>100)", "lightblue" = "\u2642 (BF>10)", "grey" = "ns"),
+                       labels = c("red" = "\u2640 (BF>10)", "#FFB09C" = "\u2640 (BF>3.2)", "blue" = "\u2642 (BF>10)", "lightblue" = "\u2642 (BF>3.2)", "grey" = "ns"),
                        drop = FALSE) +
     scale_fill_manual(name = expression("Sex bias in " * theta),
                       values = c("red" = "red", "#FFB09C" = "#FFB09C", "blue" = "blue", "lightblue" = "lightblue", "grey" = "grey"),
                       breaks = c("red", "#FFB09C", "blue", "lightblue", "grey"),
-                      labels = c("red" = "\u2640 (BF>100)", "#FFB09C" = "\u2640 (BF>10)", "blue" = "\u2642 (BF>100)", "lightblue" = "\u2642 (BF>10)", "grey" = "ns"),
+                      labels = c("red" = "\u2640 (BF>10)", "#FFB09C" = "\u2640 (BF>3.2)", "blue" = "\u2642 (BF>10)", "lightblue" = "\u2642 (BF>3.2)", "grey" = "ns"),
                       drop = FALSE) +
     labs(title = "Head") +
     guides(fill = guide_legend(override.aes = list(size = 6))) +
@@ -906,19 +898,31 @@ plot_hl <- function(body_df, head_df, path) {
       axis.text.y = element_text(size = 27),    # Adjust y-axis tick size
       plot.title = element_text(size = 30, hjust = 0.5, face = "bold")
     )
-
-  combined <- ggarrange(
-    hl_h, hl_b,
-    # labels = c("A", "B"),
-    ncol = 2, nrow = 1,
-    common.legend = TRUE,
-    legend = "right"
-  )
-
-  combined <- annotate_figure(combined, left = text_grob(expression("Normalized " * t[1/2] * " in \u2642"), rot = 90, size = 27),
-                              bottom = text_grob(expression("Normalized " * t[1/2] * " in \u2640"), size = 27))
+# 
+#   combined <- ggarrange(
+#     hl_h, hl_b,
+#     # labels = c("A", "B"),
+#     ncol = 2, nrow = 1,
+#     common.legend = TRUE,
+#     legend = "right"
+#   )
+# 
+#   combined <- annotate_figure(combined, left = text_grob(expression("Normalized " * t[1/2] * " in \u2642"), rot = 90, size = 27),
+#                               bottom = text_grob(expression("Normalized " * t[1/2] * " in \u2640"), size = 27))
   
-  # return(combined)
+  combined <- (hl_h | hl_b) + 
+    plot_layout(guides = "collect", axis_titles = "collect") & 
+    theme(legend.position = "right")
+  
+  combined <- combined &
+    labs(
+      x = expression("Normalized " * t[1/2] * " in \u2642"),
+      y = expression("Normalized " * t[1/2] * " in \u2640")
+    ) &
+    theme(
+      axis.title.x = element_text(size = 27, face = "bold", margin = margin(t = 15)),
+      axis.title.y = element_text(size = 27, face = "bold", angle = 90, margin = margin(r = 15))
+    )
 
   ggsave(filename = path, plot = combined, device = cairo_pdf, width = 25, height = 12)  # require package Cairo
 }
@@ -941,7 +945,7 @@ df4_h$color <- ifelse(log10(df4_h$bf_head) > 1 | log10(df4_h$bf_head) == Inf, "r
                       ifelse(log10(df4_h$bf_head) < -1 | log10(df4_h$bf_head) == -Inf, "blue", "grey"))
 df4_h$color_theta <- df2_h$color
 
-plot_hl(body_df = df4_b, head_df = df4_h, path = "results/Rplot/TPM_simpleOU_hl_theta_2010.pdf")
+plot_hl(body_df = df4_b, head_df = df4_h, path = "results/Rplot/TPM_simpleOU_hl_theta_1011.pdf")
 
 
 
