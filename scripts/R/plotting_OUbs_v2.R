@@ -1,6 +1,6 @@
 # Plottting branchshift analysis
 # Author Hdu
-# Latest update 04.11.2026
+# Latest update 02.12.2026
 
 rm(list = ls())
 
@@ -1115,9 +1115,9 @@ p1 <- p1 %<+% body_bias_changes +
   geom_richtext(
     aes(label = combined_label, x = x + nudge),
     size = 8.5,
-    fill = "grey90",            # Keeps your grey background box
-    label.color = "grey75",         # Removes the outer border outline if unwanted (or set to a color)
-    alpha = 0.8,
+    fill = "white",            
+    label.color = "grey70",     
+    alpha = 0.7,
     vjust = 0.5,              # Centers the combined block
     hjust = 0.5
   ) +
@@ -1170,9 +1170,9 @@ p2 <- p2 %<+% head_bias_changes +
   geom_richtext(
     aes(label = combined_label, x = x + nudge),
     size = 8.5,
-    fill = "grey90",            # Keeps your grey background box
-    label.color = "grey75",         # Removes the outer border outline if unwanted (or set to a color)
-    alpha = 0.8,
+    fill = "white",            # Keeps your grey background box
+    label.color = "grey70",         # Removes the outer border outline if unwanted (or set to a color)
+    alpha = 0.7,
     vjust = 0.5,              # Centers the combined block
     hjust = 0.5
   ) +
@@ -1181,7 +1181,7 @@ p2 <- p2 %<+% head_bias_changes +
 p2
 
 loss_gain <- p2 | p1
-ggsave("results/Rplot/SBtree_bf10_0311.pdf", loss_gain, width = 30, height = 11)
+ggsave("results/Rplot/SBtree_bf10_0212.pdf", loss_gain, width = 30, height = 11)
 
 # sex bias switch only
 p3 <- ggtree(phylo, linewidth = 1.25) + #+ coord_flip() + scale_x_reverse()
