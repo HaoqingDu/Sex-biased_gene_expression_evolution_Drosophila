@@ -1,8 +1,8 @@
 ###################################################
 # 
 # Drosophila gene expression evolution under OU
-# HDu, created on 16.12.2024, updated 18.11.2025
-# simple OU, within-species variances
+# HDu, created on 16.12.2024, updated 09.12.2026
+# OU with a shared optimum, within-species variances
 #
 ###################################################
 
@@ -102,14 +102,14 @@ mymodel = model( sigma )
 ####################
 
 model_name = "OU"
-output_dir = "results/rb/simpleOU_multisamples"
+output_dir = "results/rb/OU_shared_opt"
 
 # Set up monitors
-monitors.append (mnModel(filename=output_dir+"/"+model_name+"_"+Orth+"_"+Group+".log", printgen=1, separator = TAB) )
+monitors.append (mnModel(filename=output_dir+"/"+Group+"/"+model_name+"_"+Orth+"_"+Group+".log", printgen=1, separator = TAB) )
 # monitors.append( mnStochasticVariable(filename=output_dir+"/"+model_name+"_"+Orth+"_"+Group+".var",printgen=20) )
 # monitors.append( mnScreen(printgen=1000, species_var) )
 
-NUM_RUNS = 4
+NUM_RUNS = 1
 mymcmc = mcmc(mymodel, monitors, moves, nruns=NUM_RUNS)
 
 mymcmc.burnin(generations=5000,tuningInterval=100)
