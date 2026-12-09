@@ -1,8 +1,8 @@
 ###################################################
 # 
-# Gene expression evolution
-# HDu, updated on 18.11.2025
-# relaxed OU model
+# Drosophila gene expression evolution under OU
+# HDu, updated on 09.12.2026
+# OU model
 # theta shift, could happen at the start of any branches
 # individual expression data as continuous trait
 # include within-species variances
@@ -112,6 +112,14 @@ p_th := 1 - (1 - exp(-2.0*alpha*root_age)) / (2.0*alpha*root_age)
 
 ### Within-species variances
 # taxon_map = readTaxonData("data/species_map.txt") # can be prepared in the R script as well
+
+write(file="data_tmp/species_maps/Drosophila_" + Orth + Group + "_species_map.txt", "Taxon\tSpecies\tAge\n", append=FALSE)
+
+for (t in taxa) {
+    n = t.getSpeciesName()
+    write(file="data_tmp/species_maps/Drosophila_" + Orth + Group + "_species_map.txt", n, n.substr(1,4), 0 +"\n", sep=TAB, append=TRUE)   
+}
+
 taxon_map = readTaxonData("data_tmp/species_maps/Drosophila_"+Orth+Group+"_species_map.txt") 
 
 # Assume one variance parameter per species
@@ -141,7 +149,7 @@ mymodel = model( sigma )
 ####################
 
 model_name = "OU"
-output_dir = "results/rb/OUbs_v2/"
+output_dir = "results/rb/OU_branchshift"
 
 # Set up monitors
 monitors.append (mnModel(filename=output_dir+"/"+model_name+"_"+Orth+"_"+Group+".log", printgen=5, separator = TAB, exclude=["species_sd", "species_var"]) )
