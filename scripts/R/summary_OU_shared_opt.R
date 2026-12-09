@@ -1,5 +1,5 @@
 # Summarizing the outputs of OU model with a shared optimum
-# Author Hdu
+# Author H. Du
 # Latest update 09.12.2026
 
 # rm(list = ls())

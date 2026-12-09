@@ -1,18 +1,15 @@
-# Summary RevBayes log files
-# Author Hdu
-# Latest update 03.12.2025
-# Here we focus on the output from simple OU model with multi-samples
+# Summary outputs of branch-specific OU model
+# Author H. Du
+# Latest update 09.12.2026
 
+# rm(list = ls())
 
 ### Set working dir ----
-setwd("/home/hdu/projects/Drosophila/")
-# getwd()
+setwd()
 
 
 ### Load packages ----
 # library()
-.libPaths("/home/hdu/R/x86_64-suse-linux-gnu-library/4.3")
-.libPaths()
 library(convenience) # check convergence
 
 ### Load log file ----
@@ -21,12 +18,12 @@ model <- "OU"
 Orth <- args[1]
 Group <- args[2]
 
-filepath <- paste0("./results/rb/OUbs_v2/OU_", Orth, "_", Group, "_run_", 1:4, ".log")
+filepath <- paste0("results/rb/OU_branchshift/OU_", Orth, "_", Group, "_run_", 1:4, ".log")
 
-file1 <- read.table(file = paste0("./results/rb/OUbs_v2/OU_", Orth, "_", Group, "_run_1.log"), header = T)
-file2 <- read.table(file = paste0("./results/rb/OUbs_v2/OU_", Orth, "_", Group, "_run_2.log"), header = T)
-file3 <- read.table(file = paste0("./results/rb/OUbs_v2/OU_", Orth, "_", Group, "_run_3.log"), header = T)
-file4 <- read.table(file = paste0("./results/rb/OUbs_v2/OU_", Orth, "_", Group, "_run_4.log"), header = T)
+file1 <- read.table(file = paste0("results/rb/OU_branchshift/OU_", Orth, "_", Group, "_run_1.log"), header = T)
+file2 <- read.table(file = paste0("results/rb/OU_branchshift/OU_", Orth, "_", Group, "_run_2.log"), header = T)
+file3 <- read.table(file = paste0("results/rb/OU_branchshift/OU_", Orth, "_", Group, "_run_3.log"), header = T)
+file4 <- read.table(file = paste0("results/rb/OU_branchshift/OU_", Orth, "_", Group, "_run_4.log"), header = T)
 
 convergence <- tryCatch({
   chk <- checkConvergence(list_files = filepath)
@@ -102,7 +99,7 @@ output <- data.frame(Orth, convergence, sigma, alpha, pth, t_half, theta_root,
                 lower.6, lower.7, lower.8, lower.9, lower.10,
                 upper.1, upper.2, upper.3, upper.4, upper.5,
                 upper.6, upper.7, upper.8, upper.9, upper.10)
-outpath <- paste0("./results/R/OUbs_v2/", Group, "/Orth_", Orth, ".csv")
+outpath <- paste0("./results/R/OU_branchshift/", Group, "/Orth_", Orth, ".csv")
 
 write.table(output, 
             file = outpath, sep = ",", dec = ".", row.names = FALSE, col.names = TRUE, append = FALSE)
