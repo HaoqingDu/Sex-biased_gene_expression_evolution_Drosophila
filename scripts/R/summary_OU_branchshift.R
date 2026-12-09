@@ -99,8 +99,54 @@ output <- data.frame(Orth, convergence, sigma, alpha, pth, t_half, theta_root,
                 lower.6, lower.7, lower.8, lower.9, lower.10,
                 upper.1, upper.2, upper.3, upper.4, upper.5,
                 upper.6, upper.7, upper.8, upper.9, upper.10)
-outpath <- paste0("./results/R/OU_branchshift/", Group, "/Orth_", Orth, ".csv")
+outpath <- paste0("results/R/OU_branchshift/", Group, "/Orth_", Orth, ".csv")
 
 write.table(output, 
             file = outpath, sep = ",", dec = ".", row.names = FALSE, col.names = TRUE, append = FALSE)
 
+
+
+### Summarize shifts ----
+
+process_shift_data <- function(df) {
+  df <- na.omit(df)
+  
+  df <- df[df$convergence == "TRUE",]
+  
+  for (i in 2:10) {
+    df[[paste0("upshift_prob_BF.", i, ".")]] <- df[[paste0("upshift_prob.", i, ".")]] / (1-df[[paste0("upshift_prob.", i, ".")]]) / # posterior
+      ( 0.1 / (1 - 0.1) ) # prior
+    df[[paste0("downshift_prob_BF.", i, ".")]] <- df[[paste0("downshift_prob.", i, ".")]] / (1-df[[paste0("downshift_prob.", i, ".")]]) / # posterior
+      ( 0.1 / (1 - 0.1) ) # prior
+    
+    df[[paste0("shift.", i, ".")]] <- "no"
+    df[[paste0("shift.", i, ".")]][df[[paste0("upshift_prob_BF.", i, ".")]] > 3.2 ] <- "up1"
+    df[[paste0("shift.", i, ".")]][df[[paste0("downshift_prob_BF.", i, ".")]] > 3.2 ] <- "down1"
+    df[[paste0("shift.", i, ".")]][df[[paste0("upshift_prob_BF.", i, ".")]] > 10 ] <- "up2"
+    df[[paste0("shift.", i, ".")]][df[[paste0("downshift_prob_BF.", i, ".")]] > 10 ] <- "down2"
+  }
+  
+  df <- df[, c("Orth", "shift.2.", "shift.3.", "shift.4.", "shift.5.",
+               "shift.6.", "shift.7.", "shift.8.", "shift.9.", "shift.10.")]
+  return(df)
+}
+
+BM <- read.csv("results/R/OU_branchshift/BM.csv")
+BF <- read.csv("results/R/OU_branchshift/BF.csv")
+HM <- read.csv("results/R/OU_branchshift/HM.csv")
+HF <- read.csv("results/R/OU_branchshift/HF.csv")
+
+BM <- BM[BM$convergence == "TRUE", ]
+BF <- BF[BF$convergence == "TRUE", ]
+HM <- HM[HM$convergence == "TRUE", ]
+HF <- HF[HF$convergence == "TRUE", ]
+
+branchshift_BM <- process_shift_data(BM)
+branchshift_BF <- process_shift_data(BF)
+branchshift_HM <- process_shift_data(HM)
+branchshift_HF <- process_shift_data(HF)
+
+write.csv(branchshift_BM, "results/R/OU_branchshift/branchshift_BM.csv", row.names = F)
+write.csv(branchshift_BF, "results/R/OU_branchshift/branchshift_BF.csv", row.names = F)
+write.csv(branchshift_HM, "results/R/OU_branchshift/branchshift_HM.csv", row.names = F)
+write.csv(branchshift_HF, "results/R/OU_branchshift/branchshift_HF.csv", row.names = F)
