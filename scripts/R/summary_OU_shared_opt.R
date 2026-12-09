@@ -1,6 +1,6 @@
 # Summarizing the outputs of OU model with a shared optimum
 # Author Hdu
-# Latest update 08.12.2026
+# Latest update 09.12.2026
 
 # rm(list = ls())
 
@@ -35,10 +35,10 @@ OrthoID <- read.csv("data/Orth.txt", header = F)
 
 for (orth in OrthoID) {
   
-  filepath1 <- paste0("/netvolumes/srva229/bayes/Haoqing/Drosophila/results/rb/multisamples/OU_BF/OU_", orth, "_", "BF.log")
-  filepath2 <- paste0("/netvolumes/srva229/bayes/Haoqing/Drosophila/results/rb/multisamples/OU_BM/OU_", orth, "_", "BM.log")
-  filepath3 <- paste0("/netvolumes/srva229/bayes/Haoqing/Drosophila/results/rb/multisamples/OU_HF/OU_", orth, "_", "HF.log")
-  filepath4 <- paste0("/netvolumes/srva229/bayes/Haoqing/Drosophila/results/rb/multisamples/OU_HM/OU_", orth, "_", "HM.log")
+  filepath1 <- paste0("results/rb/OU_shared_opt/BF/OU_", orth, "_", "BF.log")
+  filepath2 <- paste0("results/rb/OU_shared_opt/BM/OU_", orth, "_", "BM.log")
+  filepath3 <- paste0("results/rb/OU_shared_opt/HF/OU_", orth, "_", "HF.log")
+  filepath4 <- paste0("results/rb/OU_shared_opt/HM/OU_", orth, "_", "HM.log")
   
   table1 <- if (file.exists(filepath1)) {
     read.table(filepath1, sep = "\t", header = TRUE)
@@ -133,3 +133,9 @@ for (orth in OrthoID) {
   mat_half <- rbind(mat_half, half)
   mat_st_var <- rbind(mat_st_var, st_var)
 }
+
+write.csv2(mat_sigma, file = "results/R/OU_shared_opt/TPM_sigma_ou.csv", sep = ";")
+write.csv2(mat_alpha, file = "results/R/OU_shared_opt/TPM_alpha_ou.csv", sep = ";")
+write.csv2(mat_theta, file = "results/R/OU_shared_opt/TPM_theta_ou.csv", sep = ";")
+write.csv2(mat_half, file = "results/R/OU_shared_opt/TPM_hl_ou.csv", sep = ";")
+write.csv2(mat_st_var, file = "results/R/OU_shared_opt/TPM_stvar_ou.csv", sep = ";")
