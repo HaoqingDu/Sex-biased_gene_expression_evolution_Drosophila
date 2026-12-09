@@ -1,22 +1,17 @@
 # Parsing Drosophila gene expression data
-# Author Hdu
+# Author H. Du
 # Latest update 09.12.2026
 #
 # To transfer CPM csv file into a nex file that RevBayes can work with
 
 ### Set working dir ----
 
-setwd("/home/hdu/Documents/Drosophila/")
-# getwd()
-
-### Load packages ----
-# library()
-
+setwd()
 
 
 ### Load csv file ----
 
-rawdata <- read.csv2(file = "./data/Drosophila Heads and Bodies Expression/HeadsBodies_1to1_TPM.csv",
+rawdata <- read.csv2(file = "data/Drosophila Heads and Bodies Expression/HeadsBodies_1to1_TPM.csv",
                       sep = ",")
 
 
