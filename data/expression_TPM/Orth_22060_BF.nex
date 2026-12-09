@@ -1,0 +1,42 @@
+#NEXUS
+BEGIN DATA;
+DIMENSIONS NTAX=35 NCHAR=1;
+FORMAT DATATYPE=CONTINUOUS MISSING=? GAP=-;
+MATRIX
+DmelAK5 ?
+DmelDK5 ?
+DmelGI5 ?
+DmelMU02 ?
+DmelRE5 ?
+DmelSU58 ?
+DmelSW5 ?
+DmelZI418 ?
+DsimBAR ?
+DsimCIV ?
+DsimDE ?
+DsimMAD -3.92598043984569
+DsimMU ?
+DsimSL4 ?
+DsimZ4 ?
+DsuzFAL ?
+DsuzITALY ?
+DsuzJAPAN ?
+DsuzLYON ?
+DsuzRB60 ?
+DanaBANG ?
+DanaBKK12 ?
+DanaBKK13 -3.89051448494635
+DanaKATH14 ?
+DanaKATH19 ?
+DsubD4 ?
+DsubFAL ?
+DsubMU07 ?
+DsubRB10 -3.94460467098727
+DsubZ7 ?
+DimmED03 ?
+DimmED05 ?
+DimmED06 ?
+DimmMU21 ?
+DimmMU22 ?
+;
+END;
