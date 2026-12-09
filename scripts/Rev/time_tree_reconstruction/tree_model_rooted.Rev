@@ -1,0 +1,25 @@
+################################################################################
+#
+# RevBayes Script: Uniform prior on rooted trees.
+#
+# authors: Sebastian Hoehna
+#
+################################################################################
+
+root_age ~ dnUniform( lower=10, upper=100 )
+
+moves.append( mvScale(root_age, weight=2) )
+moves.append( mvSlide(root_age, weight=2) )
+
+phylogeny ~ dnUniformTimeTree(rootAge=root_age, taxa=taxa)
+
+moves.append( mvNNI(phylogeny, weight=num_taxa) )
+moves.append( mvNarrow(phylogeny, weight=num_taxa) )
+moves.append( mvFNPR(phylogeny, weight=num_taxa) )
+moves.append( mvGPR(phylogeny, weight=5) )
+
+moves.append( mvNodeTimeSlideUniform(phylogeny, weight=num_taxa) )
+
+
+up_down_clock_tree.addVariable( phylogeny, up=FALSE )
+up_down_clock_tree.addVariable( root_age, up=FALSE )

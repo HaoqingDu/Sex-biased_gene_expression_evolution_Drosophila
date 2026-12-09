@@ -1,0 +1,16 @@
+################################################################################
+#
+# RevBayes Script: Flat Dirichlet partition rates model
+#
+# authors: Sebastian Hoehna
+#
+################################################################################
+
+
+rel_part_rates_prior <- rep(1,NUM_PARTS)
+rel_part_rates ~ dnDirichlet(rel_part_rates_prior)
+moves.append( mvBetaSimplex(rel_part_rates, weight=NUM_PARTS) )
+moves.append( mvDirichletSimplex(rel_part_rates, weight=2.0) )
+
+
+part_rates := rel_part_rates * NUM_PARTS

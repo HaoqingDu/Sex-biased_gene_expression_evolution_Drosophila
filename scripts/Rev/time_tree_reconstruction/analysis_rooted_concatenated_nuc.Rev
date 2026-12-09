@@ -1,0 +1,100 @@
+################################################################################
+#
+# RevBayes Script: Bayesian inference of phylogeny using a GTR+Gamma
+#                   substitution model on a nucleotide concatenation.
+#
+# authors: Sebastian Hoehna
+#
+################################################################################
+
+
+NUM_RUNS             = args[1]
+NUM_MCMC_ITERATIONS  = args[2]
+PARTITION            = args[3]  # should be "uniform", "gene" or "codon"
+CLOCK                = args[4]  # should be "strict" or "relaxed"
+
+
+
+### Read in sequence data for the gene
+source("scripts/read_data_nuc_concatenated_"+PARTITION+".Rev")
+
+moves    = VectorMoves()
+monitors = VectorMonitors()
+
+up_down_clock_tree = mvUpDownScale( weight=2 )
+
+
+######################
+# Substitution Model #
+######################
+
+if ( PARTITION == "uniform" ) {
+  source("scripts/substitution_model_nuc.Rev")
+} else {
+  source("scripts/substitution_model_nuc_part.Rev")
+  source("scripts/partition_rates_Dirichlet_flat.Rev")
+}
+
+
+##############
+# Tree model #
+##############
+
+source("scripts/tree_model_rooted.Rev")
+
+
+##############
+# Clock model #
+##############
+
+source("scripts/clock_model_"+CLOCK+".Rev")
+
+
+###################
+# PhyloCTMC Model #
+###################
+
+if ( PARTITION == "uniform" ) {
+  source("scripts/phyloCTMC_nuc.Rev")
+} else {
+  source("scripts/phyloCTMC_nuc_part.Rev")
+}
+
+
+############
+# Analysis #
+############
+
+moves.append( up_down_clock_tree )
+
+mymodel = model(phylogeny)
+
+# add monitors
+monitors.append( mnScreen(printgen=100) )
+monitors.append( mnFile(phylogeny, filename="output_rooted/Drosophila_rooted_"+PARTITION+"_"+CLOCK+".trees", printgen=10) )
+monitors.append( mnModel(filename="output_rooted/Drosophila_rooted_"+PARTITION+"_"+CLOCK+".log", printgen=10) )
+
+# run the analysis
+mymcmc = mcmc(mymodel, moves, monitors, nruns=NUM_RUNS, combine="mixed")
+#mymcmc = mcmcmc(mymodel, moves, monitors, nruns=NUM_RUNS, nchains=4, combine="mixed")
+mymcmc.run(generations=NUM_MCMC_ITERATIONS, tuningInterval=100)
+
+mymcmc.operatorSummary()
+
+# summarize output
+treetrace = readTreeTrace("output_rooted/Drosophila_rooted_"+PARTITION+"_"+CLOCK+".trees", treetype="clock")
+# and then get the MAP tree
+map_tree = mapTree(treetrace,"output_rooted/Drosophila_rooted_"+PARTITION+"_"+CLOCK+"_MAP.tre")
+
+if ( NUM_RUNS > 1 ) {
+  for ( rep in 1:NUM_RUNS ) {
+    # summarize output
+    treetrace = readTreeTrace("output_rooted/Drosophila_rooted_"+PARTITION+"_"+CLOCK+"_run_"+rep+".trees", treetype="clock")
+    # and then get the MAP tree
+    map_tree = mapTree(treetrace,"output_rooted/Drosophila_rooted_"+PARTITION+"_"+CLOCK+"_MAP_run_"+rep+".tre")
+  }
+}
+
+
+# you may want to quit RevBayes now
+q()

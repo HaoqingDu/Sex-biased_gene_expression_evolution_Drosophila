@@ -1,0 +1,51 @@
+################################################################################
+#
+# RevBayes Script: Read data for multiple genes partitioned by codon position.
+#
+# authors: Sebastian Hoehna
+#
+################################################################################
+
+GENES=listFiles("data")
+
+data_index = 1
+protein_coding_gene_index=1
+for ( i in 1:GENES.size() ) {
+
+  GENE = GENES[i]
+  data_tmp = readDiscreteCharacterData(GENE)
+
+  data_tmp_first  = data_tmp
+  data_tmp_second = data_tmp
+  data_tmp_third  = data_tmp
+  data_tmp_first.setCodonPartition(1)
+  data_tmp_second.setCodonPartition(2)
+  data_tmp_third.setCodonPartition(3)
+  data_first[protein_coding_gene_index]    = data_tmp_first
+  data_second[protein_coding_gene_index]   = data_tmp_second
+  data_third[protein_coding_gene_index]    = data_tmp_third
+  protein_coding_gene_index += 1
+
+}
+
+data[data_index++] = concatenate( data_first, merge="union" )
+data[data_index++] = concatenate( data_second, merge="union" )
+data[data_index++] = concatenate( data_third, merge="union" )
+
+data_all = concatenate( data, merge="union" )
+all_taxa = data_all.taxa()
+
+for ( i in 1:data.size() ) {
+
+  data[i].addMissingTaxa( all_taxa )
+
+}
+
+
+# Get some useful variables from the data. We need these later on.
+num_taxa <- data[1].ntaxa()
+taxa <- data[1].taxa()
+
+NUM_PARTS = data.size()
+
+"#Taxa:" + num_taxa
