@@ -30,6 +30,6 @@ This is the repository for data and scripts in the manuscript "A phylogenetic pe
 
 ### Softwares
 
-RevBayes v1.3.2
+RevBayes v1.3.2 https://github.com/revbayes/revbayes
 
 R v4.3.1
