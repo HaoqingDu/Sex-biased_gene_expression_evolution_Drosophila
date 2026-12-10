@@ -1,6 +1,6 @@
 # Comparing with Glaser-Schmitt2026
 # Author Hdu
-# Latest update 21.05.2026
+# Latest update 10.12.2026
 
 rm(list = ls())
 
@@ -31,23 +31,23 @@ sbge_gs_b <- get_SB_list(sbge_gs_b)
 
 
 # Sex-biased gene expression list from OU analysis
-OU_h_FB <- read.csv("./results/R/conserved_FB_head.csv", header = F)
-# OU_h_MB <- read.csv("./results/R/conserved_MB_head.csv", header = F) # empty list
+OU_h_FB <- read.csv("./results/R/conserved_FB_head_BF32.csv", header = F)
+OU_h_MB <- read.csv("./results/R/conserved_MB_head_BF32.csv", header = F)
 
-OU_b_FB <- read.csv("./results/R/conserved_FB_body.csv", header = F)
-OU_b_MB <- read.csv("./results/R/conserved_MB_body.csv", header = F)
+OU_b_FB <- read.csv("./results/R/conserved_FB_body_BF32.csv", header = F)
+OU_b_MB <- read.csv("./results/R/conserved_MB_body_BF32.csv", header = F)
 
 # The raw exp file
 # this is to translate the gene list from OU analysis
 exp_data <- read.csv2(file = "./data/Drosophila Heads and Bodies Expression/HeadsBodies_1to1_TPM.csv",
                       sep = ",")
-gene_table <- exp_data[, c(6,11)] # 6: FBgn, 11: OMAgroup
+gene_table <- exp_data[, c(6, 9, 11)] # 6: FBgn, 9: GeneName_Flybase, 11: OMAgroup
 
 # Translation
-OU_h_FB <- gene_table$FBgn[match(OU_h_FB[[1]], gene_table$OMA_group)]
-# OU_h_MB <- gene_table$FBgn[match(OU_h_MB[[1]], gene_table$OMA_group)]
-OU_b_FB <- gene_table$FBgn[match(OU_b_FB[[1]], gene_table$OMA_group)]
-OU_b_MB <- gene_table$FBgn[match(OU_b_MB[[1]], gene_table$OMA_group)]
+OU_h_FB <- gene_table[match(OU_h_FB[[1]], gene_table$OMA_group),]
+OU_h_MB <- gene_table[match(OU_h_MB[[1]], gene_table$OMA_group),]
+OU_b_FB <- gene_table[match(OU_b_FB[[1]], gene_table$OMA_group),]
+OU_b_MB <- gene_table[match(OU_b_MB[[1]], gene_table$OMA_group),]
 
 
 ### Find the overlappings
@@ -70,22 +70,30 @@ compare_OU_gs <- function(OU_df, gs_df, output) {
 
 }
 
-compare_OU_gs(OU_h_FB, sbge_gs_h$fb, "results/R/comparison_head_FB.csv")
-compare_OU_gs(OU_b_FB, sbge_gs_b$fb, "results/R/comparison_body_FB.csv")
-compare_OU_gs(OU_b_MB, sbge_gs_b$mb, "results/R/comparison_body_MB.csv")
+compare_OU_gs(OU_h_FB$FBgn, sbge_gs_h$fb, "results/R/comparison_head_FB_BF10.csv")
+compare_OU_gs(OU_h_MB$FBgn, sbge_gs_h$mb, "results/R/comparison_body_FB_BF10.csv")
+compare_OU_gs(OU_b_FB, sbge_gs_b$fb, "results/R/comparison_body_FB_BF10.csv")
+compare_OU_gs(OU_b_MB, sbge_gs_b$mb, "results/R/comparison_body_MB_BF10.csv")
 
 ### All gene list
 all_genes_body <- unique(c(sbge_gs_b$fb, sbge_gs_b$mb,
-                     OU_b_FB, OU_b_MB))
+                     OU_b_FB$FBgn, OU_b_MB$FBgn))
 all_genes_head <- unique(c(sbge_gs_h$fb, sbge_gs_h$mb,
-                           OU_h_FB))
-
+                           OU_h_FB$FBgn, OU_h_MB$FBgn))
+GeneName <- c()
+OMA <- c()
 OU_body <- c()
 gs_body <- c()
 for (i  in all_genes_body) {
-  if (i %in% OU_b_FB) {
+  
+  GeneName <- c(GeneName, 
+                gene_table$GeneName_Flybase[gene_table$FBgn == i])
+  OMA <- c(OMA, 
+           gene_table$OMA_group[gene_table$FBgn == i])
+  
+  if (i %in% OU_b_FB$FBgn) {
     OU_body <- c(OU_body, "FB")
-  } else if (i %in% OU_b_MB) {
+  } else if (i %in% OU_b_MB$FBgn) {
     OU_body <- c(OU_body, "MB")
   } else {
     OU_body <- c(OU_body, "UB")
@@ -99,7 +107,9 @@ for (i  in all_genes_body) {
     gs_body <- c(gs_body, "UB")
   }
 }
-gene_list_body <- data.frame(Genes = all_genes_body,
+gene_list_body <- data.frame(FBgn = all_genes_body,
+                             GeneName_Flybase = GeneName,
+                             OMA_group = OMA,
                              OU = OU_body,
                              DEseq2 = gs_body)
 gene_list_body$priority <- with(gene_list_body,
@@ -112,14 +122,24 @@ gene_list_body$priority <- with(gene_list_body,
 )
 
 gene_list_body <- gene_list_body[order(gene_list_body$priority), ]
-write.csv(gene_list_body[,1:3], "results/R/gene_list_body.csv", row.names = FALSE)
+write.csv(gene_list_body[,1:5], "results/R/gene_list_body_BF32.csv", row.names = FALSE)
 
 
+GeneName <- c()
+OMA <- c()
 OU_head <- c()
 gs_head <- c()
 for (i  in all_genes_head) {
-  if (i %in% OU_h_FB) {
+  
+  GeneName <- c(GeneName, 
+                gene_table$GeneName_Flybase[gene_table$FBgn == i])
+  OMA <- c(OMA, 
+           gene_table$OMA_group[gene_table$FBgn == i])
+  
+  if (i %in% OU_h_FB$FBgn) {
     OU_head <- c(OU_head, "FB")
+  } else if (i %in% OU_h_MB$FBgn) {
+    OU_head <- c(OU_head, "MB")
   } else {
     OU_head <- c(OU_head, "UB")
   }
@@ -132,7 +152,9 @@ for (i  in all_genes_head) {
     gs_head <- c(gs_head, "UB")
   }
 }
-gene_list_head <- data.frame(Genes = all_genes_head,
+gene_list_head <- data.frame(FBgn = all_genes_head,
+                             GeneName_Flybase = GeneName,
+                             OMA_group = OMA,
                              OU = OU_head,
                              DEseq2 = gs_head)
 gene_list_head$priority <- with(gene_list_head,
@@ -145,7 +167,7 @@ gene_list_head$priority <- with(gene_list_head,
 )
 
 gene_list_head <- gene_list_head[order(gene_list_head$priority), ]
-write.csv(gene_list_head[,1:3], "results/R/gene_list_head.csv", row.names = FALSE)
+write.csv(gene_list_head[,1:5], "results/R/gene_list_head_BF32.csv", row.names = FALSE)
 
 ### Sex-biased optima vs. Sex-biased expression
 opt_body <- read.csv("results/R/body_SB.csv")
